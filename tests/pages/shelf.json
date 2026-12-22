@@ -1,0 +1,15 @@
+[
+  {"page": "shelf", "shoot": false},
+  {"do": "return service.shelf.command('add', JSON.stringify([service.downloads.folder + '/a photo.png', '/nonexistent/x']))", "expect": "ok", "wait": 600, "shoot": false},
+  {"do": "return service.shelf.items.map(i => [i.value.split('/').pop(), service.shelf.missing(i)])", "expect": [["a photo.png", false], ["x", true]], "shoot": false},
+  {"do": "service.links.copy('https://example.org/a')", "wait": 300, "shoot": false},
+  {"keys": "<Ctrl+v>", "wait": 500, "shoot": false},
+  {"do": "return service.shelf.items.map(i => i.kind)", "expect": ["link", "file", "file"], "shoot": false},
+  {"keys": "photo<Return><Right><Return>", "wait": 400, "shoot": false},
+  {"keys": "<Escape>nonexistent<Delete>", "wait": 300, "shoot": false},
+  {"do": "return [service.shelf.items.length, JSON.parse(service.shelf.command('list', '-')).length]", "expect": [2, 2], "shoot": false},
+  {"keys": "<Escape>", "do": "service.shelf.command('clear', '-'); return service.shelf.items.length", "expect": 0, "shoot": false},
+  {"keys": "<Ctrl+v>", "wait": 500, "shoot": false},
+  {"do": "return service.shelf.items.map(i => [i.kind, i.value.split('/').pop()])", "expect": [["file", "a photo.png"]], "shoot": false},
+  {"do": "return service.shelf.command('nonsense', '')", "expect": "error: no such command", "shoot": false}
+]

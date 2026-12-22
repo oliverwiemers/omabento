@@ -13,21 +13,18 @@ import "ui"
 //   status             a few words beside the title
 //   headerActions      a Component for the end of the title row
 //   unfinished         something is being written; the panel opens on it again
+//   asking             waiting for a password dialog, which needs the keyboard
 //   back()             true if it had a step of its own to go back
 //   move(dx, dy), activate(), remove(), textKey(text)
 // which are called while no field of its own has the keyboard.
-Item {
+Look {
   id: root
 
-  property var service: null
   property bool active: false
-  property string fontFamily: Style.font.family
   property string page: "home"
 
-  readonly property color fg: Commons.Color.popups.text
-  readonly property color dim: Util.mix(Commons.Color.popups.text, Commons.Color.popups.background, 0.35)
-  readonly property color accent: Commons.Color.accent
-  readonly property color urgent: Commons.Color.urgent
+  // The panel makes way for a drag out of it, and for a password dialog.
+  readonly property bool yielding: dragging || (!!view && view.asking === true)
 
   readonly property Item view: pageLoader.item
   readonly property Item focusItem: view && view.focusItem ? view.focusItem : catcher
@@ -37,10 +34,6 @@ Item {
   signal panelSwitchRequested(int direction)
 
   implicitHeight: column.implicitHeight
-
-  function t(key) { return service ? service.t(key) : key }
-  function tn(key, count) { return service ? service.tn(key, count) : key }
-  function number(value, decimals) { return Commons.I18n.formatNumber(value, decimals || 0) }
 
   function pageUrl(name) {
     if (name === "home") return Qt.resolvedUrl("ui/HomeView.qml")

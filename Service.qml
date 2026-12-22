@@ -5,6 +5,7 @@ import qs.Commons
 import "core"
 import "core/Registry.js" as Registry
 import "core/Config.js" as Config
+import "core/Files.js" as Files
 
 // The one Omabento per shell: its config, its strings, the tools' background
 // halves and the omabento command's IPC. Every monitor's bar has a widget of
@@ -40,6 +41,7 @@ Item {
   }
 
   function helper(args) { return ["python3", "-I", libexec + "/helper.py"].concat(args) }
+  function system(args) { return ["python3", "-I", libexec + "/system.py"].concat(args) }
   function clipboardCommand(args) { return ["bash", libexec + "/clipboard.sh"].concat(args) }
 
   // --- words ---------------------------------------------------------------
@@ -48,6 +50,10 @@ Item {
 
   function t(key) { return strings.t(key) }
   function tn(key, count) { return strings.tn(key, count) }
+  function sizeText(bytes) {
+    var parts = Files.size(bytes)
+    return I18n.formatNumber(parts.value, parts.decimals) + " " + parts.unit
+  }
 
   // --- config --------------------------------------------------------------
 
@@ -84,6 +90,12 @@ Item {
   readonly property var notes: toolServices.notes || null
   readonly property var snippets: toolServices.snippets || null
   readonly property var links: toolServices.links || null
+  readonly property var shelf: toolServices.shelf || null
+  readonly property var downloads: toolServices.downloads || null
+  readonly property var cleanup: toolServices.cleanup || null
+  readonly property var uninstall: toolServices.uninstall || null
+  readonly property var audio: toolServices.audio || null
+  readonly property var devices: toolServices.devices || null
 
   function registerTool(id, item) {
     var next = ({})
@@ -149,6 +161,14 @@ Item {
 
   function run(command) { Quickshell.execDetached(command) }
 
+  // Shows a file in its folder, in whichever file manager is in charge.
+  function reveal(path) {
+    // Percent-encoded, a quote is all that could end the string early.
+    var url = Files.toUrl(path).replace(/'/g, "%27")
+    run(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
+      "--method", "org.freedesktop.FileManager1.ShowItems", "['" + url + "']", ""])
+  }
+
   // Once the panel has faded out and the window behind it has the keyboard.
   function closeThen(action) {
     close()
@@ -199,6 +219,10 @@ Item {
 
     function timer(command: string, argument: string): string {
       return root.timer ? root.timer.command(command, argument) : "error: the timer is switched off"
+    }
+
+    function shelf(command: string, argument: string): string {
+      return root.shelf ? root.shelf.command(command, argument) : "error: the shelf is switched off"
     }
 
     function clean(text: string): string {

@@ -25,11 +25,16 @@ Usage: omabento [command]
   snippet [name]         Paste a snippet into the focused window; without a
                          name, pick one
 
+  shelf                  Show or hide the shelf
+  shelf add <file...>    Put files on it
+  shelf list | clear
+
   tools                  The tools, and whether they are on
   enable <tool>
   disable <tool>
 
-Pages: home, settings, timer, notes, snippets, links, processes, ports
+Pages: home, settings, timer, notes, snippets, links, shelf, downloads,
+       processes, ports, cleanup, uninstall, audio, devices
 USAGE
 }
 
@@ -88,6 +93,29 @@ clean)
   ;;
 snippet)
   if (($# > 0)); then quietly snippet "$*"; else quietly open snippets; fi
+  ;;
+shelf)
+  case ${1:-toggle} in
+  toggle | show | hide | clear)
+    (($# <= 1)) || die "shelf $1 takes nothing more" 2
+    quietly shelf "${1:-toggle}" "-"
+    ;;
+  list)
+    answer=$(ask shelf list "-") || exit
+    jq -r '.[]' <<<"$answer"
+    ;;
+  add)
+    shift
+    (($# > 0)) || die "which files?" 2
+    paths=()
+    for file; do
+      [[ -e $file || -L $file ]] || die "no such file: $file"
+      paths+=("$(realpath -sz -- "$file" | tr -d '\0')")
+    done
+    quietly shelf add "$(jq -cn '$ARGS.positional' --args -- "${paths[@]}")"
+    ;;
+  *) die "shelf add, list, clear, show or hide" 2 ;;
+  esac
   ;;
 tools)
   answer=$(ask tools) || exit

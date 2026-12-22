@@ -24,6 +24,7 @@ Column {
   property alias query: field.text
   property alias delegate: list.delegate
   readonly property alias focusItem: field
+  readonly property alias dragSource: dragSource
 
   property string cursorKey: ""
   // Until someone moves the cursor it stays on the first row, whichever row
@@ -44,6 +45,8 @@ Column {
   // Delete on a row, while there is nothing in the field to delete.
   signal removeRequested(var row)
   signal actionChosen(var row, string action)
+  // What a row carries was dragged out of the list and, if taken, dropped.
+  signal carried(var items, bool taken)
   // A key with Ctrl held, for the page's own shortcuts.
   signal shortcut(var event)
 
@@ -152,6 +155,12 @@ Column {
   Component.onCompleted: sync()
 
   spacing: Style.space(8)
+
+  DragSource {
+    id: dragSource
+    hub: root.hub
+    onFinished: function(items, taken) { root.carried(items, taken) }
+  }
 
   TextField {
     id: field

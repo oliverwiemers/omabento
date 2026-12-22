@@ -1,0 +1,1 @@
+{"package": "obsidian", "packages": [{"name": "obsidian", "size": 284000000}, {"name": "electron39", "size": 262000000}], "running": [], "leftovers": [{"path": "/home/you/.config/obsidian", "kind": "settings", "size": 48234496}, {"path": "/home/you/.cache/obsidian", "kind": "cache", "size": 126234496}, {"path": "/home/you/.local/share/obsidian", "kind": "data", "size": 3276800}]}

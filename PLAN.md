@@ -1,6 +1,6 @@
 # Omabento – Plan
 
-Stand: 2026-12-21 · Status: Phase 0 und 1 umgesetzt (Version 0.1.0), Phase 2
+Stand: 2026-12-22 · Status: Phase 0 bis 2 umgesetzt (Version 0.2.0), Phase 3
 ist die nächste. Bedienung und Aufbau stehen in der `README.md`.
 
 ## 1. Ziel
@@ -70,14 +70,14 @@ sondern höchstens aus dem Hub verlinkt.
 | Textbausteine, Auswahl | Overlay-Liste, Einfügen über `omarchy clipboard paste text` | klein |
 | Zubehör-Akkuwarnung | UPower-Geräte, einmalige Warnung bei 20 % | klein |
 | Downloads-Anzeige | Ordner beobachten | klein |
-| Bluetooth im Ruhezustand aus | logind-Signal `PrepareForSleep`, `omarchy bluetooth off/on` | klein |
+| Bluetooth im Ruhezustand aus | logind-Signal `PrepareForSleep`, `bluetoothctl power off/on` | klein |
 | Schließ-Schutz | Hyprland-Bind auf Super+W mit Halten oder Doppeldruck, pro App | mittel |
 | Putzmodus | Vollbild-Overlay, Eingabegeräte über Hyprland zeitweise abschalten | mittel |
 | Radialmenü | Overlay an der Zeigerposition | mittel |
-| Ablage (Shelf) | Drag-and-drop in ein Shell-Fenster und wieder heraus | mittel, Spike nötig |
+| Ablage (Shelf) | Drag-and-drop in ein Shell-Fenster und wieder heraus | mittel |
 | Aufräumen | Paket-Cache, verwaiste Pakete, `~/.cache`, Journal, Papierkorb | mittel |
 | Deinstallieren mit Resten | `pacman -Rns` plus Suche in `~/.config`, `~/.local/share`, `~/.cache` | mittel |
-| Audio-Geräte-Reihenfolge | WirePlumber-Regeln aus einer sortierbaren Liste | mittel |
+| Audio-Geräte-Reihenfolge | sortierbare Liste; der Dienst schaltet um, wenn Geräte kommen oder gehen | mittel |
 | Maustasten belegen | Hyprland-Binds auf `mouse:27x` erzeugen | mittel |
 | Fensterwechsler mit Vorschau | Overlay mit Hyprland-Fensterliste, Vorschau über Screencopy | mittel bis groß, Spike nötig |
 
@@ -185,7 +185,7 @@ Hub mit Ein- und Ausschalten, dazu Timer/Stoppuhr/Pomodoro, Notizen, Prozesse
 beenden, Port-Manager, Links säubern, Textbaustein-Auswahl, Kacheln für
 vorhandene Omarchy-Funktionen.
 
-**Phase 2 – Dateien und System**
+**Phase 2 – Dateien und System** (fertig, Ergebnisse in Abschnitt 7b)
 Ablage, Aufräumen, Deinstallieren mit Resten, Downloads-Anzeige,
 Zubehör-Akkuwarnung, Bluetooth im Ruhezustand, Audio-Geräte-Reihenfolge.
 
@@ -208,7 +208,8 @@ einzelne Werkzeuge als Pull-Requests an Omarchy anbieten.
   einem Layer-Shell-Fenster (`DropArea`, `Drag.Automatic`), geprüft mit zwei
   getrennten Prozessen. Text kommt an. Dateipfade löst Qt 6.12 über das
   Portal (`application/vnd.portal.filetransfer`) auf; das fehlte in der
-  Testsitzung. **Vor der Ablage zuerst mit Nautilus prüfen.**
+  Testsitzung. Mit dem Portal geht es auch mit Omarchys Dateimanager Folio
+  (Omarchy 4.6 liefert kein Nautilus mehr), siehe 7b.
 - **Fenstervorschau:** geht. `ScreencopyView` mit einem Eintrag aus
   `ToplevelManager.toplevels` liefert ein Bild, auch von Fenstern auf
   Arbeitsflächen, die gerade nicht zu sehen sind.
@@ -222,7 +223,34 @@ Gelernt in Phase 1:
   brauchen, laufen in sway mit `WLR_BACKENDS=headless` (`tests/test_paste.sh`).
 - Ein Ordner, den es beim Start noch nicht gibt, wird nicht beobachtet. Der
   Dienst legt `~/.config/omabento` deshalb zuerst an.
-- Die Shell lädt ein verlinktes Plugin nur neu, wenn sich der Link ändert.
+- Einmal geladenen Code behält die Shell bis zum Neustart. Den Link neu zu
+  setzen genügt nur beim ersten Mal; danach braucht es `omarchy restart shell`
+  (dauert rund 3 Sekunden).
+
+## 7b. Entscheidungen und Ergebnisse aus Phase 2
+
+- **Ablage:** Ziehen geht mit Folio in beide Richtungen, auch mit mehreren
+  Dateien und Leerzeichen im Namen (`tests/test_drag.sh` prüft es zwischen
+  eigenen Fenstern). Folio *verschiebt*, was man hineinzieht, egal was die Quelle
+  anbietet. Deshalb nimmt die Ablage Herausgezogenes von sich herunter und zeigt
+  fehlende Dateien als fehlend.
+- **Ablage-Fenster:** gehört dem Dienst, nicht der Plugin-Art `overlay`. Die Shell
+  öffnet über die Plugin-ID das Leisten-Panel, ein zweiter Einstieg käme sich
+  damit in die Quere. Für die Overlays aus Phase 3 gilt dasselbe.
+- **Zubehör:** Akkuwarnung und Bluetooth im Ruhezustand sind ein Werkzeug.
+- **Bluetooth:** `bluetoothctl power off` statt `omarchy bluetooth off`. Dessen
+  Sperre übersteht einen Neustart; wacht der Rechner nicht auf, fehlte danach die
+  Tastatur.
+- **Audio:** keine WirePlumber-Regeln. WirePlumber merkt sich die letzte Wahl und
+  stellt sie über jede Priorität; eine Reihenfolge dort bliebe wirkungslos.
+- **Aufräumen:** löscht endgültig, denn in den Papierkorb zu verschieben gibt
+  keinen Platz frei. Dafür nur feste Orte (direkte Unterordner von `~/.cache`,
+  Papierkorb, Paket-Cache, Journal, verwaiste Pakete), nie durch Links hindurch
+  und nichts, was ein laufendes Programm offen hat.
+- **Deinstallieren:** `pacman -Rs --print` liefert die Vorschau. Pakete aus
+  Omarchys Grundausstattung und für den Start nötige sind gesperrt. Reste werden
+  nur über genaue Namen gefunden und kommen in den Papierkorb.
+- Omarchy lehnt Plugins ab, in deren Ordner ein Symlink liegt, auch in `tests/`.
 
 ## 8. Risiken
 
@@ -233,8 +261,8 @@ Gelernt in Phase 1:
   Oberfläche. Deshalb Logik in `Model.js`, externe Befehle mit Zeitlimit.
 - Aufräumen und Deinstallieren löschen Daten. Immer Vorschau, Papierkorb vor
   endgültigem Löschen, nichts außerhalb einer festen Pfadliste.
-- Zwei Spikes sind offen (Drag-and-drop, Fenstervorschau). Scheitern sie,
-  entfallen Ablage oder Vorschau; der Rest ist davon unabhängig.
+- Die Listen in `libexec/system.py` (gesperrte Pakete, zu allgemeine
+  Ordnernamen) müssen Omarchy-Updates folgen.
 
 ## 9. Entscheidungen
 

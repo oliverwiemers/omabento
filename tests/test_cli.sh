@@ -43,6 +43,13 @@ check "omabento|clean|https://example.org/|" 0 "ok" clean https://example.org/
 check "omabento|cleanClipboard|" 0 "" clean
 check "omabento|open|snippets|" 0 "" snippet
 check "omabento|snippet|my mail|" 0 "" snippet my mail
+check "omabento|shelf|toggle|-|" 0 "" shelf
+check "omabento|shelf|clear|-|" 0 "" shelf clear
+check "omabento|shelf|add|[\"$PWD/LICENSE\",\"$PWD/tests\"]|" 0 "" shelf add LICENSE ./tests/
+check "" 1 "omabento: no such file: nothing here" shelf add LICENSE "nothing here"
+check "" 2 "*" shelf add
+check "" 2 "*" shelf nonsense
+ANSWER='["/a b","https://example.org/"]' check "omabento|shelf|list|-|" 0 $'/a b\nhttps://example.org/' shelf list
 check "omabento|setTool|ports|false|" 0 "" disable ports
 check "" 2 "*" enable
 check "" 2 "*" nonsense

@@ -1,0 +1,7 @@
+[
+  {"page": "devices", "shoot": false},
+  {"do": "service.devices.readings = [{path:'m',name:'Mouse <b>X</b>',kind:'Mouse',powerSupply:false,percent:18,state:'Discharging'},{path:'h',name:'Buds',kind:'Headphones',powerSupply:false,percent:80,state:'Discharging'}]; service.devices.look(); service.devices.look()", "wait": 200, "shoot": false},
+  {"do": "return [view.list.map(d => d.name), service.devices.limit]", "expect": [["Mouse <b>X</b>", "Buds"], 20], "shoot": false},
+  {"do": "service.devices.setSleepOff(true)", "wait": 300, "shoot": false},
+  {"do": "service.devices.setSleepOff(false)", "wait": 200, "shoot": false}
+]

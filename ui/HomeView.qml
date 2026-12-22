@@ -58,6 +58,10 @@ Column {
   function toolStatus(id) {
     if (!service) return ""
     if (id === "timer" && service.timer && service.timer.active) return service.timer.readout
+    if (id === "shelf" && service.shelf && service.shelf.items.length > 0)
+      return hub.tn("shelf.count", service.shelf.items.length).arg(hub.number(service.shelf.items.length))
+    if (id === "downloads" && service.downloads && service.downloads.running.length > 0)
+      return hub.tn("downloads.running", service.downloads.running.length).arg(hub.number(service.downloads.running.length))
     if (id === "links" && service.links && service.links.auto) return hub.t("links.autoShort")
     return ""
   }

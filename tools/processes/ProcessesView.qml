@@ -18,6 +18,7 @@ Column {
   property var processes: []
   readonly property string sort: service ? Config.processSort(service.config) : "cpu"
   readonly property Item focusItem: list.focusItem
+  readonly property bool asking: ender.asking
   readonly property string status: processes.length > 0 ? hub.number(processes.length) : ""
 
   onActiveChanged: if (!active) { list.reset(); processes = [] }

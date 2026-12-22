@@ -23,7 +23,12 @@ const built = [
   ...["timer", "pomodoro", "stopwatch"].map(mode => `timer.mode.${mode}`),
   ...["work", "break", "longBreak"].map(phase => `timer.phase.${phase}`),
   ...["workMinutes", "breakMinutes", "longBreakMinutes", "rounds"].map(key => `timer.${key}`),
-  "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local"
+  ...["now", "minutes", "hours", "days"].map(unit => `time.ago.${unit}`),
+  ...["trash", "uninstalled", "packages", "orphans", "journal"].map(kind => `cleanup.${kind}`),
+  ...["trash", "uninstalled", "packages", "journal", "cache"].map(kind => `cleanup.${kind}About`),
+  ...["settings", "cache", "data"].map(kind => `uninstall.kind.${kind}`),
+  ...["omarchy", "system"].map(guard => `uninstall.guard.${guard}`),
+  "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local", "shelf.kind.link", "shelf.kind.text"
 ]
 
 test("every string used is in the English catalog, and none is left over", () => {

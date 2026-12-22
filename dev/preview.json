@@ -1,4 +1,9 @@
-[ {"shoot":false,"do":"service.timer.startPomodoro()","wait":1500},
-  {"page":"home","name":"1"}, {"page":"timer","name":"2"},
-  {"page":"notes","name":"3","wait":500}, {"page":"snippets","name":"4","wait":400},
-  {"page":"links","keys":"https://www.example.org/article?id=42&utm_source=newsletter&fbclid=IwAR0","name":"5"} ]
+[ {"shoot": false, "do": "service.timer.startPomodoro()", "wait": 1000},
+  {"shoot": false, "do": "service.shelf.put([{kind:'file',value:'/home/you/Documents/Slides.pdf'},{kind:'file',value:'/home/you/Documents/Budget.ods'},{kind:'link',value:'https://www.example.org/article?id=42'}])", "wait": 500},
+  {"page": "home", "name": "1"},
+  {"page": "timer", "name": "2"},
+  {"page": "shelf", "shoot": false, "wait": 500},
+  {"do": "service.shelf.about={'/home/you/Documents/Slides.pdf':{exists:true,folder:false,size:2400000},'/home/you/Documents/Budget.ods':{exists:true,folder:false,size:61000}}", "name": "3"},
+  {"page": "notes", "name": "4", "wait": 500},
+  {"page": "cleanup", "name": "5", "wait": 800},
+  {"page": "uninstall", "name": "6", "keys": "obs<Return>", "wait": 800} ]

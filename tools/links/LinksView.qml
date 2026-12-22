@@ -96,40 +96,12 @@ Column {
 
   PanelSeparator { foreground: root.hub.fg }
 
-  Item {
-    width: parent.width
-    implicitHeight: Math.max(knob.implicitHeight, words.implicitHeight)
-
-    Column {
-      id: words
-      anchors.left: parent.left
-      anchors.right: knob.left
-      anchors.rightMargin: Style.space(8)
-      anchors.verticalCenter: parent.verticalCenter
-      spacing: Style.space(2)
-
-      PlainLabel { hub: root.hub; width: parent.width; text: root.hub.t("links.auto") }
-      PlainLabel {
-        hub: root.hub
-        dimmed: true
-        width: parent.width
-        wrapMode: Text.WordWrap
-        font.pixelSize: Style.font.caption
-        text: root.links && root.links.auto && root.links.lastRemoved.length > 0
-          ? root.hub.t("links.lastRemoved").arg(root.links.lastRemoved.join(", ")) : root.hub.t("links.autoAbout")
-      }
-    }
-    ToggleSwitch {
-      id: knob
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      activeFocusOnTab: true
-      hasCursor: activeFocus
-      Keys.onSpacePressed: toggled()
-      Keys.onReturnPressed: toggled()
-      checked: !!root.links && root.links.auto
-      foreground: root.hub.fg
-      onToggled: root.links.setAuto(!root.links.auto)
-    }
+  SwitchRow {
+    hub: root.hub
+    title: root.hub.t("links.auto")
+    about: root.links && root.links.auto && root.links.lastRemoved.length > 0
+      ? root.hub.t("links.lastRemoved").arg(root.links.lastRemoved.join(", ")) : root.hub.t("links.autoAbout")
+    checked: !!root.links && root.links.auto
+    onToggled: root.links.setAuto(!root.links.auto)
   }
 }

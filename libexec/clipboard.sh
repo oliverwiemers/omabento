@@ -3,10 +3,12 @@
 # Omabento's dealings with the clipboard. Text goes in on stdin rather than as
 # an argument, where any user's ps could read it.
 #
-#   clipboard.sh read      the text on it, as {"text": ...}
+#   clipboard.sh read      the text on it, as {"text": ...}, with "files", a
+#                          list of addresses, when files were copied
 #   clipboard.sh watched   what wl-paste --watch runs: a line like read's for a
 #                          copy that may be a web link, nothing for the rest
 #   clipboard.sh write     put stdin on it
+#   clipboard.sh write-files  put stdin on it, a list of addresses, as files
 #   clipboard.sh replace   {"from", "to"} on stdin: put `to` on it, unless it
 #                          no longer holds `from`
 #   clipboard.sh paste     paste stdin into the focused window, then put back
@@ -30,7 +32,10 @@ read)
   if [[ -z $offered ]] || is_secret "$offered" || ! grep -qE '^text/|STRING$' <<<"$offered"; then
     echo '{"text":""}'
   else
-    timeout 2s wl-paste --no-newline --type text 2>/dev/null | head -c 100000 | tr -d '\0' | as_json
+    files=""
+    ! grep -Fxq text/uri-list <<<"$offered" || files=$(timeout 2s wl-paste --no-newline --type text/uri-list 2>/dev/null | head -c 100000 | tr -d '\0\r')
+    timeout 2s wl-paste --no-newline --type text 2>/dev/null | head -c 100000 | tr -d '\0' |
+      jq -Rsc --arg files "$files" '{text: .} + if $files == "" then {} else {files: $files} end'
   fi
   ;;
 watched)
@@ -44,6 +49,9 @@ watched)
   ;;
 write)
   copy --type 'text/plain;charset=utf-8'
+  ;;
+write-files)
+  copy --type text/uri-list
   ;;
 replace)
   request=$(cat)
@@ -83,7 +91,7 @@ paste)
   fi
   ;;
 *)
-  echo "Usage: clipboard.sh read|watched|write|replace|paste" >&2
+  echo "Usage: clipboard.sh read|watched|write|write-files|replace|paste" >&2
   exit 2
   ;;
 esac

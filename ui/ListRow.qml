@@ -18,6 +18,10 @@ CursorSurface {
   property string subtitle: ""
   property string trailing: ""
   property string trailingSubtitle: ""
+  property string glyph: ""
+  property bool faded: false
+  // Shelf items to drag out of the list with this row.
+  property var carries: []
 
   width: ListView.view ? ListView.view.width : 0
   height: line.height + (armed ? buttons.height + Style.space(8) : 0)
@@ -35,14 +39,40 @@ CursorSurface {
     onClicked: if (root.armed) root.searchList.disarm(); else root.searchList.press(root.row)
   }
 
+  DragHandler {
+    id: puller
+    target: null
+    enabled: root.carries.length > 0
+    onActiveChanged: {
+      if (!active) return
+      var things = root.carries
+      var spot = centroid.pressPosition
+      root.searchList.disarm()
+      root.grabToImage(function(picture) { root.searchList.dragSource.start(things, picture, spot) })
+    }
+  }
+
   Item {
     id: line
+    opacity: root.faded ? 0.55 : 1
     width: parent.width
     height: Style.space(root.subtitle !== "" ? 44 : 32)
 
-    Column {
+    PlainLabel {
+      id: mark
+      hub: root.hub
+      visible: root.glyph !== ""
+      width: visible ? Style.space(24) : 0
       anchors.left: parent.left
       anchors.leftMargin: Style.space(10)
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.glyph
+      font.pixelSize: Style.font.iconLarge
+    }
+
+    Column {
+      anchors.left: mark.right
+      anchors.leftMargin: mark.visible ? Style.space(8) : 0
       anchors.right: ends.left
       anchors.rightMargin: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter

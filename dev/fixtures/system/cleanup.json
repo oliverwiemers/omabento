@@ -1,0 +1,10 @@
+{"id": "trash", "size": 734003200, "count": 12}
+{"id": "uninstalled", "size": 504987925, "count": 31}
+{"id": "packages", "size": 1832891322, "count": 14}
+{"id": "orphans", "size": 96000000, "count": 3, "names": ["python-build", "go", "rust"]}
+{"id": "journal", "size": 113848576, "count": 0}
+{"id": "cache:chromium", "size": 963769344, "count": 0, "by": "chromium"}
+{"id": "cache:pip", "size": 404164608, "count": 0, "by": ""}
+{"id": "cache:huggingface", "size": 2101170176, "count": 0, "by": ""}
+{"id": "cache:thumbnails", "size": 33669120, "count": 0, "by": ""}
+{"done": true}

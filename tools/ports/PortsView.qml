@@ -20,6 +20,7 @@ Column {
   property bool loaded: false
   readonly property bool udp: !!service && Config.portsUdp(service.config)
   readonly property Item focusItem: list.focusItem
+  readonly property bool asking: ender.asking
   readonly property string status: loaded ? hub.number(ports.length) : ""
 
   onActiveChanged: if (!active) { list.reset(); ports = []; loaded = false }

@@ -1,0 +1,12 @@
+[
+  {"page": "uninstall", "wait": 600, "shoot": false},
+  {"do": "return view.uninstall.programs.map(p => p.name)", "expect": ["Brave", "Files", "LibreOffice", "Obsidian", "Pinta", "Signal", "jq", "restic"], "shoot": false},
+  {"keys": "files<Return>", "do": "return view.picked", "expect": false, "shoot": false},
+  {"keys": "<Return><Escape>obsid<Return>", "wait": 600, "shoot": false},
+  {"do": "return [view.picked, view.ready, view.chosen.length, view.cursor]", "expect": [true, true, 2, 3], "shoot": false},
+  {"keys": "<Up><Space><Up><Up><Return>", "do": "return view.chosen.map(p => p.split('/').slice(3).join('/'))", "expect": [".cache/obsidian", ".local/share/obsidian"], "shoot": false},
+  {"keys": "<Escape>", "do": "return [hub.page, view.picked]", "expect": ["uninstall", false], "shoot": false},
+  {"keys": "<Return>", "wait": 600, "shoot": false},
+  {"keys": "<Return>", "wait": 600, "shoot": false},
+  {"do": "return [view.picked, view.outcome(view.uninstall.last)]", "expect": [false, "Obsidian is gone, and 2 leftovers are in the trash."], "shoot": false}
+]

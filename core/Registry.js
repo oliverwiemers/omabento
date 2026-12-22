@@ -8,8 +8,14 @@ var TOOLS = [
   { id: "notes", glyph: "󱇗", view: "tools/notes/NotesView.qml", service: "tools/notes/NotesService.qml" },
   { id: "snippets", glyph: "󰅍", view: "tools/snippets/SnippetsView.qml", service: "tools/snippets/SnippetsService.qml" },
   { id: "links", glyph: "󰌹", view: "tools/links/LinksView.qml", service: "tools/links/LinksService.qml" },
+  { id: "shelf", glyph: "󱊔", view: "tools/shelf/ShelfView.qml", service: "tools/shelf/ShelfService.qml" },
+  { id: "downloads", glyph: "󰇚", view: "tools/downloads/DownloadsView.qml", service: "tools/downloads/DownloadsService.qml" },
   { id: "processes", glyph: "󰐰", view: "tools/processes/ProcessesView.qml", service: "" },
-  { id: "ports", glyph: "󰈀", view: "tools/ports/PortsView.qml", service: "" }
+  { id: "ports", glyph: "󰈀", view: "tools/ports/PortsView.qml", service: "" },
+  { id: "cleanup", glyph: "󰃢", view: "tools/cleanup/CleanupView.qml", service: "tools/cleanup/CleanupService.qml" },
+  { id: "uninstall", glyph: "󱧙", view: "tools/uninstall/UninstallView.qml", service: "tools/uninstall/UninstallService.qml" },
+  { id: "audio", glyph: "󰓃", view: "tools/audio/AudioView.qml", service: "tools/audio/AudioService.qml" },
+  { id: "devices", glyph: "󰦋", view: "tools/devices/DevicesView.qml", service: "tools/devices/DevicesService.qml" }
 ]
 
 // What Omarchy already does, one press away. Each runs once the panel is

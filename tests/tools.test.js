@@ -6,6 +6,7 @@ const Snippets = load("tools/snippets/Model.js")
 const Notes = load("tools/notes/Model.js")
 const Processes = load("tools/processes/Model.js")
 const Ports = load("tools/ports/Model.js")
+const Time = load("core/Time.js")
 
 test("snippets survive a round trip", () => {
   let list = Snippets.put([], "", "Greeting", "Hello {date}")
@@ -51,8 +52,8 @@ test("note names", () => {
   for (const name of ["../a.md", "a/b.md", ".hidden.md", "a.txt", ""]) assert.equal(Notes.validName(name), false, name)
   assert.deepEqual(Notes.parseList('{"notes":[{"file":"../x.md","title":"t","modified":1},{"file":"a.md","title":"t","modified":1}]}').map(n => n.file), ["a.md"])
   assert.deepEqual(Notes.parseList("nope"), [])
-  assert.deepEqual(Notes.age(1000, 1000 + 7200), { key: "notes.age.hours", count: 2 })
-  assert.equal(Notes.age(0, 1e9), null)
+  assert.deepEqual(Time.age(1000, 1000 + 7200e3), { key: "time.ago.hours", count: 2 })
+  assert.equal(Time.age(0, 1e12), null)
 })
 
 test("processes sort, and know their children", () => {

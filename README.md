@@ -4,7 +4,7 @@ A bento box of small tools behind one icon in the [Omarchy](https://omarchy.org)
 bar. Pick the compartments you want; the rest stays switched off and isn't
 loaded.
 
-![Omabento's box, a pomodoro, notes, snippets and the link cleaner](preview.png)
+![Omabento's box, a pomodoro, the shelf, notes, cleaning up and uninstalling](preview.png)
 
 | Tool | What it does |
 | --- | --- |
@@ -12,8 +12,14 @@ loaded.
 | **Notes** | Quick notes that save themselves, one Markdown file each. |
 | **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. Your clipboard is put back afterwards. |
 | **Links** | Takes tracking parameters and redirects off web links: once, or on every link you copy. |
+| **Shelf** | Put files, links and text down on the way from one window to another. Drag them onto the bar icon and out again, one or all at once. |
+| **Downloads** | What is in your downloads folder and what is still on its way, with a count in the bar. Drag files straight out of the list. |
 | **Processes** | Find a process by name, PID or command, and end it, alone or with its children. |
 | **Ports** | What listens on which port and who can reach it; open it in the browser or end it. |
+| **Clean up** | Trash, caches, old package versions, packages nothing needs and old logs, with their size. |
+| **Uninstall** | Removes a program with the packages only it needed, and offers what it left in your home folder. |
+| **Audio** | Your speakers and microphones in the order you like them. The topmost one connected takes over, if you want. |
+| **Accessories** | Battery of mice, keyboards, headsets and controllers, with a warning when one runs low. Can turn Bluetooth off while the computer sleeps. |
 
 Underneath are Omarchy's own clipboard history, screenshot, screen recording,
 text and QR capture, color picker, stay awake and night light.
@@ -32,6 +38,9 @@ with Omarchy.
 omarchy plugin add https://github.com/oliverwiemers/menu-bar.git --enable
 ```
 
+After an update with `omarchy plugin update`, run `omarchy restart shell`: until
+then the shell keeps running the version it has loaded.
+
 For the `omabento` command, link it onto your `PATH`:
 
 ```bash
@@ -41,15 +50,17 @@ ln -s ~/.config/omarchy/plugins/io.github.oliverwiemers.omabento/bin/omabento ~/
 ## Keyboard
 
 Everything works without the mouse. In the box, the arrow keys and Enter open a
-tool, `1` to `6` open one directly, and `S` opens the settings. In a list, type to
-search; Enter opens or acts, Delete removes, and Escape goes back. Ending and
-deleting always take a second press.
+tool, `1` to `9` open the first nine directly, and `S` opens the settings. In a
+list, type to search; Enter opens or acts, Delete removes, and Escape goes back.
+Ending and deleting always take a second press.
 
 | Where | Keys |
 | --- | --- |
 | Timer | Space pauses, `+` and `-` change it by a minute, `N` skips, `S` stops |
 | Notes | Ctrl+N writes a new one |
 | Snippets | Ctrl+N new, Ctrl+E edit, Ctrl+S save |
+| Shelf | Ctrl+V puts what you copied on it, Ctrl+O keeps it on screen |
+| Audio | `+` and `-` move a device up and down |
 
 A right click on the bar icon pauses and resumes a running clock.
 
@@ -59,6 +70,7 @@ combination that is free on your machine:
 ```lua
 o.bind("SUPER + ALT + B", "Omabento", "omabento toggle")
 o.bind("SUPER + ALT + N", "New note", "omabento toggle notes")
+o.bind("SUPER + ALT + S", "Shelf", "omabento shelf")
 ```
 
 ## Command
@@ -69,6 +81,7 @@ omabento timer 10 Tea         # also: pomodoro, stopwatch, pause, resume, skip, 
 omabento note "Buy tofu"      # or pipe text into it
 omabento clean "https://example.org/?id=1&utm_source=x"
 omabento snippet Signature    # paste it into the focused window
+omabento shelf add *.pdf      # also: list, clear; alone, it shows or hides the shelf
 omabento disable ports
 omabento help
 ```
@@ -81,6 +94,7 @@ omabento help
 | `~/.config/omabento/snippets.json` | Snippets |
 | `~/.local/share/omabento/notes/` | Notes |
 | `~/.local/state/omabento/timer.json` | The running clock |
+| `~/.local/state/omabento/shelf.json` | What is on the shelf: where files are, not the files |
 
 All of them can be edited by hand; changes are picked up at once. A file that
 can't be read is reported and left alone, never overwritten.
@@ -95,7 +109,16 @@ can't be read is reported and left alone, never overwritten.
 - Ending a process checks that it is still the one you picked. Processes your
   session needs can't be ended from here, and another user's asks for your
   password.
-- Deleted notes go to the trash.
+- Deleted notes and downloads go to the trash.
+- Cleaning up shows what would go, and deletes one row at a time, for good. In your
+  home folder that is only the trash and folders directly in `~/.cache`. A cache
+  that a running program uses can't be picked. The last two versions of every
+  installed package and two weeks of logs stay.
+- Uninstalling shows every package that would go. Omarchy's own and those the
+  system needs to start are locked. Leftovers go to the trash, and only the ones
+  you leave ticked; what may be your own data isn't ticked.
+- Removing packages, old package files and system logs asks for your password.
+  Omabento installs nothing that runs as root.
 
 ## Known limits
 
@@ -103,6 +126,12 @@ can't be read is reported and left alone, never overwritten.
   a program read other windows' keys; [espanso](https://espanso.org) does that
   with a service of its own.
 - Another user's ports show the service's name but not its process.
+- Files, Omarchy's file manager, moves what you drop into it. Omabento can't ask for
+  a copy, so what you drag off the shelf leaves its old place.
+- Uninstall lists packages. Web apps and terminal apps you added through Omarchy's
+  menu are removed there.
+- Leftovers are found by name. A program that calls its folder something else
+  leaves it behind.
 
 ## Remove
 
@@ -125,11 +154,12 @@ else that would reach your desktop. A tool is a folder in `tools/` and an entry 
 `core/Registry.js`. Its logic lives in `Model.js`, without QML, so it can be
 tested with Node.
 
-The shell follows a plugin that is linked from elsewhere only when the link
-changes, so link it again to load your edits:
+To try your edits in the bar, link the folder there once. The shell keeps the code
+it has loaded, so restart it after each change:
 
 ```bash
 ln -sfn "$PWD" ~/.config/omarchy/plugins/io.github.oliverwiemers.omabento
+omarchy restart shell
 ```
 
 ## Credits

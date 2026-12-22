@@ -8,6 +8,10 @@ var DEFAULTS = {
   tools: {},
   timer: { workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15, rounds: 4, sound: true },
   links: { auto: false },
+  shelf: { keep: false },
+  downloads: { notify: false },
+  audio: { auto: false, outputs: [], inputs: [] },
+  devices: { warnAt: 20, bluetoothOffAsleep: false },
   ports: { udp: false },
   processes: { sort: "cpu" }
 }
@@ -56,6 +60,26 @@ function timerSettings(raw) {
 }
 
 function linksAuto(raw) { return section(raw, "links").auto === true }
+function shelfKeep(raw) { return section(raw, "shelf").keep === true }
+function downloadsNotify(raw) { return section(raw, "downloads").notify === true }
+function devicesSleepOff(raw) { return section(raw, "devices").bluetoothOffAsleep === true }
+// In percent; 0 never warns.
+function devicesLimit(raw) { return bounded(section(raw, "devices").warnAt, 0, 50, DEFAULTS.devices.warnAt) }
+function audioAuto(raw) { return section(raw, "audio").auto === true }
+
+// The favourite first, as { name, label }. kind is "outputs" or "inputs".
+function audioOrder(raw, kind) {
+  var given = section(raw, "audio")[kind]
+  var seen = {}
+  return (Array.isArray(given) ? given : []).filter(function(entry) {
+    if (!isObject(entry) || typeof entry.name !== "string" || entry.name === "" || seen[entry.name] === true) return false
+    seen[entry.name] = true
+    return true
+  }).slice(0, 50).map(function(entry) {
+    return { name: entry.name, label: typeof entry.label === "string" ? entry.label.slice(0, 100) : "" }
+  })
+}
+
 function portsUdp(raw) { return section(raw, "ports").udp === true }
 function processSort(raw) { return section(raw, "processes").sort === "memory" ? "memory" : "cpu" }
 

@@ -67,6 +67,9 @@ printf '{"from":"https://a.example/?id=1&gclid=2","to":"https://a.example/?id=1"
 is "replace replaces" "$(clipboard)" "https://a.example/?id=1"
 is "watched passes a link on" "$(clipboard | run watched | jq -r .text)" "https://a.example/?id=1"
 is "watched ignores other text" "$(printf 'see https://a.example/' | run watched)" ""
+printf 'file:///a%%20b\r\nfile:///c\r\n' | run write-files
+is "files are copied as files" "$(clipboard --type text/uri-list)" $'file:///a%20b\r\nfile:///c\r'
+is "and read as files" "$(run read | jq -r .files)" $'file:///a%20b\nfile:///c'
 printf 'https://a.example/?token=secret' | wl-copy --sensitive
 is "a password isn't read" "$(run read)" '{"text":""}'
 is "watched ignores a password" "$(clipboard | run watched)" ""

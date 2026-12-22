@@ -9,6 +9,9 @@ Item {
   required property var service
   required property var hub
 
+  // Someone else's process takes an administrator's password.
+  property bool asking: false
+
   signal finished()
 
   function actionsFor(row, children) {
@@ -21,6 +24,7 @@ Item {
   function run(row, action) {
     if (process.running) return
     process.name = row.name
+    asking = row.mine !== true
     process.command = service.helper(["signal", String(row.pid), String(row.start), action === "kill" ? "KILL" : "TERM"]
       .concat(action === "tree" ? ["--tree"] : []))
     process.running = true
@@ -29,6 +33,7 @@ Item {
   Process {
     id: process
     property string name: ""
+    onRunningChanged: if (!running) root.asking = false
     stdout: StdioCollector {
       onStreamFinished: {
         var result = ""

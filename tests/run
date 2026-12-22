@@ -14,8 +14,10 @@ start() {
 
 start models node --test tests/*.test.js
 start helper python3 tests/test_helper.py
+start system python3 tests/test_system.py
 start command tests/test_cli.sh
-command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/clipboard.sh dev/look tests/run tests/test_*.sh
+start bluetooth tests/test_bluetooth.sh
+command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/*.sh dev/look tests/run tests/test_*.sh
 command -v omarchy-plugin-validate >/dev/null && start manifest omarchy-plugin-validate .
 if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell ]] && command -v quickshell >/dev/null; then
   start look dev/look --out "$work/look"
@@ -26,6 +28,9 @@ if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell ]] && command -v quickshell >
 fi
 if command -v sway >/dev/null && command -v foot >/dev/null && command -v wtype >/dev/null; then
   start clipboard tests/test_paste.sh
+fi
+if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell && -x /usr/lib/xdg-document-portal ]] && command -v sway >/dev/null; then
+  for part in icon shelf panel; do start "drag-$part" tests/test_drag.sh "$part"; done
 fi
 wait
 

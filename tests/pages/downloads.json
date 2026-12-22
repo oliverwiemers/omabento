@@ -1,0 +1,15 @@
+[
+  {"page": "downloads", "wait": 600, "shoot": false},
+  {"do": "service.downloads.setNotify(true); return view.downloads.entries.map(e => e.name).sort()", "expect": ["a photo.png", "folder"], "wait": 300, "shoot": false},
+  {"do": "service.run(['bash','-c','cd $LOOK_WORK/home/downloads; head -c 5000 /dev/zero > big.iso.crdownload'])", "wait": 900, "shoot": false},
+  {"do": "return [service.downloads.running.length, hub.view.status, view.sizes['big.iso.crdownload']]", "expect": [1, "1 running", 5000], "shoot": false},
+  {"do": "service.run(['bash','-c','cd $LOOK_WORK/home/downloads; head -c 9000 /dev/zero > big.iso.crdownload'])", "wait": 1300, "shoot": false},
+  {"do": "return view.sizes['big.iso.crdownload']", "expect": 9000, "shoot": false},
+  {"do": "service.run(['bash','-c','cd $LOOK_WORK/home/downloads; mv big.iso.crdownload big.iso'])", "wait": 900, "shoot": false},
+  {"do": "return [service.downloads.running.length, hub.view.status]", "expect": [0, ""], "shoot": false},
+  {"keys": "big<Return><Right><Right><Return>", "wait": 300, "shoot": false},
+  {"do": "return service.shelf.items.length", "expect": 1, "shoot": false},
+  {"keys": "<Delete>", "do": "return hub.page", "expect": "downloads", "shoot": false},
+  {"keys": "<Return>", "wait": 900, "shoot": false},
+  {"do": "return view.downloads.entries.map(e => e.name).sort()", "expect": ["a photo.png", "folder"], "shoot": false}
+]

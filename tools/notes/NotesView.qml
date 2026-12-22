@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import qs.Commons as Commons
 import qs.Ui
 import "../../core/Search.js" as Search
 import "../../ui"
@@ -17,7 +16,7 @@ Column {
   readonly property bool editing: !!notes && notes.current !== ""
   readonly property Item focusItem: editing ? textBox.area : list.focusItem
   readonly property string status: editing ? "" : notes && notes.list.length > 0 ? hub.number(notes.list.length) : ""
-  property real now: Date.now() / 1000
+  property real now: Date.now()
 
   function show() {
     textBox.load(notes.text)
@@ -40,16 +39,9 @@ Column {
     service.closeThen(function() { root.service.run(["omarchy-launch-editor", path]) })
   }
 
-  function when(modified) {
-    var age = Model.age(modified, now)
-    if (!age) return Qt.locale(Commons.I18n.formatLocale).toString(new Date(modified * 1000), "d MMM yyyy")
-    var words = hub.tn(age.key, age.count)
-    return age.count > 0 ? words.arg(hub.number(age.count)) : words
-  }
-
   onActiveChanged: {
     if (!notes) return
-    now = Date.now() / 1000
+    now = Date.now()
     if (active) notes.refresh()
     else {
       notes.flush()
@@ -112,7 +104,7 @@ Column {
       searchList: list
       title: !row ? "" : row.title !== "" ? row.title : root.hub.t("notes.untitled")
       subtitle: !row ? "" : row.excerpt !== "" ? row.excerpt : row.file
-      trailingSubtitle: row ? root.when(row.modified) : ""
+      trailingSubtitle: row ? root.hub.ago(row.modified * 1000, root.now) : ""
     }
 
     onActivated: function(row) { root.openNote(row.file) }

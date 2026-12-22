@@ -29,13 +29,3 @@ function parseList(text) {
              excerpt: String(note.excerpt || "").slice(0, 300), modified: note.modified }
   })
 }
-
-// How long ago, as { key, count } for a plural string, or null for a date.
-function age(modified, nowSeconds) {
-  var seconds = Math.max(0, nowSeconds - modified)
-  if (seconds < 60) return { key: "notes.age.now", count: 0 }
-  if (seconds < 3600) return { key: "notes.age.minutes", count: Math.floor(seconds / 60) }
-  if (seconds < 86400) return { key: "notes.age.hours", count: Math.floor(seconds / 3600) }
-  if (seconds < 7 * 86400) return { key: "notes.age.days", count: Math.floor(seconds / 86400) }
-  return null
-}

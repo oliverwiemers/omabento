@@ -1,0 +1,8 @@
+[
+  {"page": "cleanup", "wait": 600, "shoot": false},
+  {"do": "return [view.cleanup.rows.length, view.cleanup.rows[0].name, hub.view.status]", "expect": [9, "huggingface", "5.8 GB"], "shoot": false},
+  {"keys": "chromium<Return><Return>", "wait": 200, "shoot": false},
+  {"keys": "<Escape>pip<Return><Return>", "wait": 600, "shoot": false},
+  {"do": "return view.outcome(view.cleanup.last)", "expect": "Freed 404 MB.", "shoot": false},
+  {"keys": "<Escape>trash<Return><Right><Return>", "wait": 200, "shoot": false}
+]
