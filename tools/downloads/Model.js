@@ -9,6 +9,7 @@
 // still writing.
 var PARTIAL = /\.(crdownload|part|partial|download|opdownload|aria2|!qb)$/i
 var MOST = 60
+var LOOKED_AT = 1000
 
 function isPartial(name) { return PARTIAL.test(name) }
 
@@ -21,7 +22,7 @@ function finalName(name) {
 function running(entries) { return entries.filter(function(entry) { return !entry.directory && isPartial(entry.name) }) }
 
 function byName(entries) {
-  var map = {}
+  var map = Object.create(null)
   entries.forEach(function(entry) { map[entry.name] = entry })
   return map
 }
@@ -67,7 +68,7 @@ function rows(entries, folder, sizes) {
 
 // `stat -c "%s %n"` on the ones that are running.
 function parseSizes(text) {
-  var sizes = {}
+  var sizes = Object.create(null)
   String(text || "").split("\n").forEach(function(line) {
     var match = /^(\d+) (.+)$/.exec(line)
     if (match) sizes[Files.name(match[2])] = Number(match[1])

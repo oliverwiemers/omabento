@@ -30,8 +30,7 @@ Usage: omabento [command]
   shelf list | clear
 
   run <action>           Do what a key can do: omabento run radial
-  actions                The actions there are. Also open:<tool>,
-                         run:<command> and press:<CTRL + C>
+  actions                The actions there are
 
   tools                  The tools, and whether they are on
   enable <tool>
@@ -48,12 +47,11 @@ die() {
   exit "${2:-1}"
 }
 
-command -v omarchy-shell >/dev/null || die "omarchy-shell not found; Omabento needs Omarchy"
-
 # Calls Omabento in the shell. Its answers start with "error: " when it could
 # not do what it was asked.
 ask() {
   local answer
+  command -v omarchy-shell >/dev/null || die "omarchy-shell not found; Omabento needs Omarchy"
   if ! answer=$(omarchy-shell omabento "$@" 2>&1); then
     case $answer in
     "Target not found.") die "not running. Is the plugin on? omarchy plugin list" ;;

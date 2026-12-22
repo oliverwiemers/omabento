@@ -89,7 +89,8 @@ Item {
   Process {
     id: watcher
     running: root.auto
-    command: ["wl-paste", "--type", "text", "--watch"].concat(root.service.clipboardCommand(["watched"]))
+    // It would outlive a shell that crashes.
+    command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "text", "--watch"].concat(root.service.clipboardCommand(["watched"]))
     stdout: SplitParser {
       onRead: function(line) {
         var text = root.textOf(line)

@@ -177,7 +177,7 @@ Column {
       Step {
         visible: espanso.condition === "missing"
         text: root.hub.t("common.install")
-        onClicked: root.service.install("omarchy-pkg-aur-add espanso-wayland")
+        onClicked: root.service.install("yay -S --needed espanso-wayland")
       }
       Step {
         visible: espanso.wrongLayout
@@ -251,6 +251,7 @@ Column {
     TextBox {
       id: textBox
       hub: root.hub
+      limit: Model.MAX_TEXT
       width: parent.width
       height: Style.space(180)
       placeholderText: root.hub.t("snippets.text")

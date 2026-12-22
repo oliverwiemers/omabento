@@ -57,12 +57,12 @@ Item {
   // For the page that asks for a key.
   function look() { if (!reader.running) reader.running = true }
 
-  function call(expression) { return ["hyprctl", "repl", "return dofile(" + Lua.quote(script) + ")." + expression] }
+  function call(expression) { return service.capped(10000, ["hyprctl", "repl", "return dofile(" + Lua.quote(script) + ")." + expression]) }
 
   Process {
     id: reader
     property bool then: false
-    command: ["hyprctl", "-j", "binds"]
+    command: root.service.capped(4000000, ["hyprctl", "-j", "binds"])
     stdout: StdioCollector {
       onStreamFinished: root.binds = Binds.parseList(text)
     }
@@ -109,7 +109,10 @@ Item {
     }
   }
 
+  // Nothing here may need the plugin's folder: Omarchy is deleting it when this
+  // is because Omabento is removed.
   Component.onDestruction: {
-    if (applied) service.run(["bash", "-c", '[[ $("$@") != *reload* ]] || hyprctl reload config-only', "omabento"].concat(call("clear(" + Lua.quote(owner) + ")")))
+    if (applied) service.run(["bash", "-c", '[[ $(hyprctl repl "$1") != *reload* ]] || hyprctl reload config-only', "omabento",
+      "return omabento and omabento.clear and omabento.clear(" + Lua.quote(owner) + ") or \"ok\""])
   }
 }

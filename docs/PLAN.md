@@ -1,7 +1,7 @@
 # Omabento – Plan
 
-Stand: 2026-12-22 · Status: Phase 0 bis 4 umgesetzt (Version 0.4.0), Phase 5
-ist die nächste. Bedienung und Aufbau stehen in der `README.md`.
+Stand: 2026-12-22 · Status: Phase 0 bis 4 umgesetzt, Phase 5 vorbereitet
+(Version 0.5.0). Bedienung und Aufbau stehen in der `README.md`.
 
 ## 1. Ziel
 
@@ -169,8 +169,7 @@ Plugin-ID nach bisherigem Muster: `io.github.oliverwiemers.omabento`.
 ## 7. Phasen
 
 **Phase 0 – Grundlagen und Spikes** (fertig, Ergebnisse in Abschnitt 7a)
-- Shell-Referenz lesen (lokale Kopie:
-  `/home/ojw/.t3/projects/omarchy-quattro/docs/omarchy-shell.md`), dazu die
+- Shell-Referenz lesen (`docs/omarchy-shell.md` im Omarchy-Repo), dazu die
   mitgelieferten Plugins `panels/clock`, `clipboard`, `menu` als Vorlage.
 - Skills laden: `omarchy-make-plugin`, `omarchy`.
 - Spikes, je mit kurzem Ergebnis: Overlay mit mehreren Modi; Drag-and-drop in
@@ -196,7 +195,7 @@ Maustasten belegen, Schließ-Schutz, Putzmodus, Radialmenü, Fensterwechsler.
 Anbindung von keyd und espanso, Leisten-Widget für laufende Vorgänge,
 Liedtexte und Pegelanzeige. Die Dock-Vorschau entfällt.
 
-**Phase 5 – Veröffentlichung**
+**Phase 5 – Veröffentlichung** (vorbereitet, siehe 7e)
 README mit Bildern, Installation über `omarchy plugin add`, Paket für die CLI,
 einzelne Werkzeuge als Pull-Requests an Omarchy anbieten.
 
@@ -307,6 +306,31 @@ Gelernt in Phase 1:
   geprüft** sind beide Dienste im Betrieb: Sie sind auf diesem Rechner nicht
   installiert.
 
+## 7e. Entscheidungen und Ergebnisse aus Phase 5
+
+- **Marktplatz:** Neben `omarchy plugin add` gibt es einen offiziellen Marktplatz
+  (`omacom/omarchy-plugin-marketplace`, omarchyplugins.com). Er prüft jedes Plugin
+  auf Sicherheit, erst mit einem festen Prüfprogramm, dann durch Menschen und KI,
+  immer für genau einen Commit. Das Prüfprogramm findet nichts Blockierendes und
+  meldet `pkexec`, `pacman` und `systemctl` zur Ansicht.
+- **Fremde Daten in der Shell:** Alles, was andere bestimmen, kommt nur noch begrenzt
+  an. Cover und Vorschaubilder verkleinert ImageMagick über `libexec/picture.py`, denn
+  ein präpariertes Bild konnte Qt endlos beschäftigen. Ausgaben anderer Programme
+  gehen durch `libexec/capped.sh`. Textfelder halten 100 000 Zeichen, denn eine Million
+  hielt die Shell an. `omabento run` nimmt keine freien Befehle und Tasten mehr.
+- **Unabhängige Sicherheitsprüfung:** fand 14 Punkte, alle behoben oder in der README
+  richtiggestellt. Die wichtigsten: Vorschaubilder, die Sperre für Omarchys Pakete fiel
+  ohne deren Liste aus, eine Root-Shell für keyd (jetzt `systemd-run` mit festen
+  Programmen), und beim Entfernen fehlten die Dateien zum Aufräumen in Hyprland.
+- **Paket für die CLI:** kein eigenes Paket im AUR, sondern ein Schalter in den
+  Einstellungen, der den Befehl nach `~/.local/bin` verlinkt. Was dort schon liegt,
+  bleibt. So gehören Befehl und Plugin immer zur selben Version.
+- **Installieren, Aktualisieren, Entfernen** laufen in `tests/test_install.sh` mit
+  Omarchys eigenen Befehlen in einem abgeschirmten Home-Ordner.
+- **Pull-Requests an Omarchy:** vorerst keine. Die Dock-Vorschau liegt dort schon als
+  #18712, das Säubern von Links als #15232; der Rest gehört nicht in ein vorhandenes
+  Panel.
+
 ## 8. Risiken
 
 - Die Plugin-Schnittstelle der Shell ist jung und ändert sich mit
@@ -330,6 +354,6 @@ Getroffen am 2026-12-21:
    Panels gehören.
 4. Lizenz: MIT.
 
-Offen, erst zur Veröffentlichung (Phase 5): Das Repo heißt noch `menu-bar` und
-ist privat. Zum Veröffentlichen in `omabento` umbenennen, die Adresse in der
-`README.md` anpassen und öffentlich stellen.
+Offen: Das Repo heißt noch `menu-bar` und ist privat; die `README.md` nennt schon die
+neue Adresse. Zum Veröffentlichen in `omabento` umbenennen, öffentlich stellen,
+private Sicherheitsmeldungen einschalten und Version 0.5.0 markieren.

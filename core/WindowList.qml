@@ -11,7 +11,8 @@ Process {
 
   function read() { running = true }
 
-  command: ["hyprctl", "-j", "clients"]
+  // A title is anyone's text, and can be of any length.
+  command: ["bash", String(Qt.resolvedUrl("../libexec/capped.sh")).replace(/^file:\/\//, ""), "4000000", "hyprctl", "-j", "clients"]
   stdout: StdioCollector {
     onStreamFinished: {
       root.list = Windows.parse(text)

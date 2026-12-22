@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Files, packages and keyd for Omabento, as JSON.
 
   system.py files PATH...                size and kind of each
@@ -6,8 +6,10 @@
   system.py clean ID                     remove one of those for good
   system.py programs                     the packages installed on purpose
   system.py plan PACKAGE                 what goes with it, and what it leaves
-  system.py uninstall PACKAGE [PATH...]  remove it, and put these leftovers of
-                                         its plan in the trash
+  system.py uninstall PACKAGE,... [PATH...]
+                                         remove the first with the others, if that
+                                         is still what its plan says, and put these
+                                         of its leftovers in the trash
   system.py keyd                         whether keyd is there, and which keys
                                          Omabento has it change
   system.py keyd-apply [KEY:TAP:HOLD...] change these, and no others
@@ -33,6 +35,7 @@ JOURNAL = "/var/log/journal"
 JOURNAL_DAYS = 14
 # Below this, a cache isn't worth a row.
 WORTHWHILE = 10_000_000
+MAX_LEFTOVERS = 200
 
 # Without one of these the machine may not start, or not get back online.
 VITAL = re.compile(
@@ -72,9 +75,12 @@ def data_home():
     return xdg("XDG_DATA_HOME", ".local/share")
 
 
-def run(command, **options):
-    return subprocess.run(command, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL,
-                          env={**os.environ, "LC_ALL": "C"}, **options)
+def run(command, timeout=300, given=""):
+    try:
+        return subprocess.run(command, capture_output=True, text=True, errors="replace", input=given,
+                              env={**os.environ, "LC_ALL": "C"}, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(command, 124, "", "timed out")
 
 
 def disk_usage(path):
@@ -84,9 +90,10 @@ def disk_usage(path):
     return int(size) if size.isdigit() else 0
 
 
-def as_root(command):
+def as_root(command, given=""):
     """ok, denied when the password wasn't given, or failed with the last line of what it said."""
-    result = run(["pkexec", *command])
+    # Someone may be looking for the password, and pacman isn't to be stopped halfway.
+    result = run(["/usr/bin/pkexec", *command], timeout=None, given=given)
     if result.returncode == 0:
         return {"result": "ok"}
     if result.returncode in (126, 127):
@@ -200,7 +207,7 @@ def removal(packages):
     # The reasons come on standard output, the error itself on the other.
     needed = re.findall(r"required by (\S+)", result.stdout + result.stderr)
     lines = [line for line in result.stderr.splitlines() if line.strip()]
-    return [], ", ".join(dict.fromkeys(needed)) or (lines[-1][:300] if lines else "pacman")
+    return [], ", ".join(dict.fromkeys(needed))[:300] or (lines[-1][:300] if lines else "pacman")
 
 
 def orphans():
@@ -412,11 +419,19 @@ def desktop_entries(files, root="/"):
     return entries
 
 
+class Everything:
+    def __contains__(self, name):
+        return True
+
+
 def omarchy_defaults():
+    """What Omarchy is made of. Without its word on that, nothing can be told apart from it."""
     try:
-        return set(run(["omarchy-pkg-defaults"]).stdout.split()) - OPTIONAL
+        said = run(["omarchy-pkg-defaults"])
     except OSError:
-        return set()
+        return Everything()
+    names = set(said.stdout.split())
+    return names - OPTIONAL if said.returncode == 0 and names else Everything()
 
 
 def plain_name(package):
@@ -450,7 +465,7 @@ def programs():
         shown.sort(key=lambda entry: (entry["id"].lower() not in (name, plain_name(name)), len(entry["Name"])))
         rows.append({
             "package": name, "name": shown[0]["Name"][:200] if shown else name, "app": bool(shown),
-            "about": about.get("DESC", [""])[0][:300], "version": about.get("VERSION", [""])[0],
+            "about": about.get("DESC", [""])[0][:300], "version": about.get("VERSION", [""])[0][:100],
             "size": int(about.get("SIZE", ["0"])[0]), "guard": guard(name, defaults),
             "neededBy": sorted(needed_by[name])[:5],
         })
@@ -522,7 +537,7 @@ def leftovers(names, vendors, taken):
     for entry in entries(HOME):
         if entry.name.startswith(".") and entry.name.lower()[1:] in names:
             add(entry, "data")
-    return found
+    return found[:MAX_LEFTOVERS]
 
 
 def running(files):
@@ -554,7 +569,7 @@ def plan(package):
     # Nothing of Omarchy's leaves as someone's dependency either.
     kept = [name for name in names if guard(name, defaults)]
     if kept:
-        return {"error": "omarchy", "by": ", ".join(kept)}
+        return {"error": "omarchy", "by": ", ".join(kept)[:300]}
     about = packages[package]
     files = package_files(about)
     own, vendors = names_of(about, files)
@@ -571,10 +586,13 @@ def plan(package):
     }
 
 
-def uninstall(package, chosen):
+def uninstall(packages, chosen):
+    package = packages[0]
     agreed = plan(package)
     if "error" in agreed:
         return {"result": "failed", "message": agreed.get("by", agreed["error"])}
+    if {entry["name"] for entry in agreed["packages"]} != set(packages):
+        return {"result": "changed"}
     if agreed["running"]:
         return {"result": "running", "by": ", ".join(agreed["running"])}
     # Only what the plan found itself, whatever was asked for.
@@ -695,17 +713,18 @@ def keyd_state():
     return state
 
 
-# The whole of what runs as root; the text for the file is all it is given.
-KEYD_WRITE = f"""set -e
-umask 022
-printf %s "$1" >{KEYD}/{KEYD_OWN}.new
-mv -f {KEYD}/{KEYD_OWN}.new {KEYD}/{KEYD_OWN}
-systemctl enable keyd.service
-systemctl restart keyd.service"""
+def in_turn(command, *after):
+    """These programs one after the other, for a single password and without a
+    shell that runs as root. If one fails, the next don't run and neither did it."""
+    return ["/usr/bin/systemd-run", "--quiet", "--collect", "--wait", "--pipe", "--service-type=oneshot",
+            *(f"--property=ExecStartPost={line}" for line in after), *command]
+
+
+# The whole of what runs as root. The file's text comes on standard input.
+KEYD_WRITE = in_turn(["/usr/bin/install", "-D", "-m", "0644", "/dev/stdin", f"{KEYD}/{KEYD_OWN}"],
+                     "/usr/bin/systemctl enable keyd.service", "/usr/bin/systemctl restart keyd.service")
 # Without a file there is nothing for the service to do.
-KEYD_REMOVE = f"""set -e
-rm -f {KEYD}/{KEYD_OWN}
-systemctl disable --now keyd.service"""
+KEYD_REMOVE = in_turn(["/usr/bin/rm", "-f", f"{KEYD}/{KEYD_OWN}"], "/usr/bin/systemctl disable --now keyd.service")
 
 
 def keyd_apply(words):
@@ -719,7 +738,7 @@ def keyd_apply(words):
         return {"result": "failed", "message": state["others"][0]}
     text = keyd_config(rules)
     if not text:
-        return as_root(["/usr/bin/bash", "-c", KEYD_REMOVE]) if state["rules"] else {"result": "ok"}
+        return as_root(KEYD_REMOVE) if state["rules"] else {"result": "ok"}
     # keyd's own word for it first: it would start with half of a bad file.
     with tempfile.NamedTemporaryFile("w", suffix=".conf") as draft:
         draft.write(text)
@@ -728,7 +747,7 @@ def keyd_apply(words):
     if checked.returncode != 0:
         said = [line.strip() for line in (checked.stdout + checked.stderr).splitlines() if line.strip()]
         return {"result": "failed", "message": said[-1][:300] if said else "keyd check"}
-    return as_root(["/usr/bin/bash", "-c", KEYD_WRITE, "omabento", text])
+    return as_root(KEYD_WRITE, text)
 
 
 # -----------------------------------------------------------------------------
@@ -746,7 +765,7 @@ def main(arguments):
     elif command == "plan" and len(rest) == 1:
         say(plan(rest[0]))
     elif command == "uninstall" and rest:
-        say(uninstall(rest[0], rest[1:]))
+        say(uninstall(rest[0].split(","), rest[1:]))
     elif command == "keyd":
         say(keyd_state())
     elif command == "keyd-apply":

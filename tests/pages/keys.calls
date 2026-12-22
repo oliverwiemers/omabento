@@ -6,4 +6,4 @@ hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]=
 hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={{["name"]="mouse_275",["trigger"]="mouse:275",["description"]="Omabento: CTRL + C",["replaces"]={},["mods"]={},["follow"]=false}},["guard"]=nil})
 hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={},["guard"]=nil})
 hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={{["name"]="mouse_275",["trigger"]="mouse:275",["description"]="Omabento: CTRL + C",["replaces"]={},["mods"]={},["follow"]=false}},["guard"]=nil})
-hyprctl repl return dofile("libexec/hyprland.lua").clear("")
+hyprctl repl return omabento and omabento.clear and omabento.clear("") or "ok"

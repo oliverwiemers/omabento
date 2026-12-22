@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Reads /proc, sockets and the notes folder for Omabento, as JSON.
 
   helper.py processes [--every SECONDS]   one reading, or a line for each until
@@ -31,6 +31,9 @@ SESSION = {
 }
 
 MAX_NOTES = 500
+# More than any one screen of notes; a longer one is for an editor.
+MAX_NOTE = 100_000
+MAX_ROWS = 5000
 
 
 class Gone(Exception):
@@ -126,7 +129,7 @@ def describe(entry, parents):
     arguments = command_line(entry["pid"])
     return {
         "pid": entry["pid"], "parent": entry["parent"], "start": entry["start"],
-        "name": display_name(entry["comm"], arguments), "command": one_line(" ".join(arguments))[:1000],
+        "name": one_line(display_name(entry["comm"], arguments))[:200], "command": one_line(" ".join(arguments))[:1000],
         "user": user_name(entry["owner"]), "mine": entry["owner"] == ME,
         "guarded": is_guarded(entry, parents), "memory": entry["memory"],
     }
@@ -143,6 +146,8 @@ def reading(before, after, seconds, parents):
         # As top counts it: 100 is one core kept busy.
         row["cpu"] = round(max(0, spent) / HZ / seconds * 100, 1) if seconds > 0 else 0
         rows.append(row)
+        if len(rows) == MAX_ROWS:
+            break
     return rows
 
 
@@ -230,7 +235,7 @@ def send(pid, start, name, whole_tree):
     # Someone else's process needs an administrator. kill takes the pidfd's
     # inode with the pid, and refuses if the pid has moved on by the time the
     # password is typed. Nothing the user can write to runs as root.
-    result = subprocess.run(["pkexec", "/usr/bin/kill", "-s", name, "--", *denied],
+    result = subprocess.run(["/usr/bin/pkexec", "/usr/bin/kill", "-s", name, "--", *denied],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return "ok" if result.returncode == 0 else "denied"
 
@@ -247,13 +252,16 @@ def parse_sockets(text, protocol):
         address, _, port = fields[3].rpartition(":")
         if not port.isdigit():
             continue
-        rest = " ".join(fields[5:])
+        # Programs name themselves, and could put anything between the brackets.
+        users, _, rest = " ".join(fields[5:]).rpartition("))")
         owner = re.search(r"\buid:(\d+)", rest)
         unit = re.search(r"\bcgroup:(\S+)", rest)
+        inode = re.search(r"\bino:(\d+)", rest)
         name = unit.group(1).rstrip("/").rsplit("/", 1)[-1] if unit else ""
         entries.append({
             "protocol": protocol, "port": int(port), "address": address,
-            "pids": sorted({int(pid) for pid in re.findall(r"\bpid=(\d+)", rest)}),
+            "pids": sorted({int(pid) for pid in re.findall(r"\bpid=(\d{1,9})", users)}),
+            "inode": int(inode.group(1)) if inode else 0,
             # ss leaves the uid out when it is root's.
             "uid": int(owner.group(1)) if owner else 0,
             "unit": name if name.endswith(".service") else "",
@@ -261,13 +269,22 @@ def parse_sockets(text, protocol):
     return entries
 
 
-def merge_sockets(entries):
+def holds(pid, inode):
+    """Whether the process really has this socket."""
+    try:
+        with os.scandir(f"/proc/{pid}/fd") as descriptors:
+            return any(os.readlink(entry.path) == f"socket:[{inode}]" for entry in descriptors)
+    except OSError:
+        return False
+
+
+def merge_sockets(entries, holds=holds):
     """One row per port and program, however many addresses it listens on."""
     rows = {}
     for entry in entries:
         # Workers forked after listening share the socket; the first pid is
         # the one that opened it.
-        pid = entry["pids"][0] if entry["pids"] else 0
+        pid = next((pid for pid in entry["pids"][:50] if holds(pid, entry["inode"])), 0)
         key = (entry["protocol"], entry["port"], pid or (entry["unit"], entry["uid"]))
         row = rows.setdefault(key, {**entry, "pid": pid, "addresses": []})
         if entry["address"] not in row["addresses"]:
@@ -284,7 +301,7 @@ def list_ports(udp):
 
     parents = ancestors()
     ports = []
-    for row in merge_sockets(entries):
+    for row in merge_sockets(entries)[:MAX_ROWS]:
         port = {
             "protocol": row["protocol"], "port": row["port"], "addresses": row["addresses"],
             "unit": row["unit"], "user": user_name(row["uid"]), "mine": row["uid"] == ME,
@@ -319,11 +336,12 @@ def list_notes(folder):
         try:
             if not entry.is_file():
                 continue
-            modified = entry.stat().st_mtime
+            found = entry.stat()
             title, excerpt = summarize(read(entry.path, 4096).decode("utf-8", "replace"))
         except OSError:
             continue
-        notes.append({"file": entry.name, "title": title, "excerpt": excerpt, "modified": modified})
+        notes.append({"file": entry.name, "title": title, "excerpt": excerpt, "modified": found.st_mtime,
+                      "long": found.st_size > MAX_NOTE})
     notes.sort(key=lambda note: note["modified"], reverse=True)
     return notes[:MAX_NOTES]
 

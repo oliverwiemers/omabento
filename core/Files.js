@@ -52,7 +52,16 @@ function glyph(path, directory) {
 
 // Worth a preview, and small enough to read for one.
 function hasPreview(path, size) {
-  return ["png", "jpg", "jpeg", "webp", "gif", "bmp"].indexOf(ending(path)) !== -1 && size > 0 && size <= 30000000
+  return ["png", "jpg", "jpeg", "webp", "gif"].indexOf(ending(path)) !== -1 && size > 0 && size <= 30000000
+}
+
+// One line of libexec/picture.py: { of, picture }, picture "" if it is none.
+function parsePicture(line) {
+  var raw = null
+  try { raw = JSON.parse(String(line || "")) } catch (e) {}
+  var picture = raw ? String(raw.picture || "") : ""
+  return { of: raw && raw.of >= 0 ? Number(raw.of) : -1,
+           picture: picture.length < 4000000 && /^data:image\/png;base64,[A-Za-z0-9+\/]/.test(picture) ? picture : "" }
 }
 
 // { value, unit, decimals } in the decimal units Omarchy's Files uses.

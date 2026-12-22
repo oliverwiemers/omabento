@@ -71,8 +71,8 @@ function mimeData(items) {
 
 function title(item) {
   if (item.kind === "file") return Files.name(item.value)
-  if (item.kind === "link") return item.value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")
-  return item.value.trim().replace(/\s+/g, " ").slice(0, 200)
+  if (item.kind === "link") return item.value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "").slice(0, 300)
+  return item.value.slice(0, 2000).trim().replace(/\s+/g, " ").slice(0, 200)
 }
 
 function glyph(item, about) {

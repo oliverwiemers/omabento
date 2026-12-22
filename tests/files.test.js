@@ -18,6 +18,11 @@ test("kinds of files", () => {
   assert.equal(Files.glyph("/x/Photo.JPG", false), Files.glyph("a.png", false))
   assert.notEqual(Files.glyph("a.png", false), Files.glyph("a.png", true))
   assert.equal(Files.glyph(".png", false), Files.glyph("unknown", false))
+  const line = JSON.stringify({ of: 2, picture: "data:image/png;base64,AA==" })
+  assert.deepEqual(Files.parsePicture(line), { of: 2, picture: "data:image/png;base64,AA==" })
+  for (const picture of ["", "file:///tmp/a.png", "/a.png", "data:image/svg+xml;base64,AA==", "data:image/png;base64,", 7])
+    assert.deepEqual(Files.parsePicture(JSON.stringify({ of: 0, picture })), { of: 0, picture: "" })
+  for (const line of ["", "{", "null", "[]"]) assert.deepEqual(Files.parsePicture(line), { of: -1, picture: "" })
   assert.deepEqual([Files.hasPreview("a.png", 10), Files.hasPreview("a.png", 1e9), Files.hasPreview("a.pdf", 10)], [true, false, false])
 })
 
@@ -78,5 +83,5 @@ test("the list of downloads", () => {
   assert.deepEqual(rows.map(row => [row.title, row.running, row.size]), [["a.iso", true, 8], ["new.pdf", false, 1], ["dir", false, 0], ["empty", false, 0]])
   assert.equal(rows[1].path, "/d/new.pdf")
   assert.equal(Downloads.rows([file("Unconfirmed 1.crdownload", 1)], "/d")[0].title, "Unconfirmed 1.crdownload")
-  assert.deepEqual(Downloads.parseSizes("12 /d/a b.part\n\nstat: no\n"), { "a b.part": 12 })
+  assert.deepEqual({ ...Downloads.parseSizes("12 /d/a b.part\n\nstat: no\n") }, { "a b.part": 12 })
 })

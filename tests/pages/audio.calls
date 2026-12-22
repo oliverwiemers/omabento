@@ -1,5 +1,5 @@
-setpriv --pdeathsig TERM pactl subscribe
 omarchy-audio-sink-availability 
 omarchy-audio-sink-availability sources
+setpriv --pdeathsig TERM pactl subscribe
 omarchy-audio-output-set-default 7 usb
 omarchy-audio-output-set-default 31 usb

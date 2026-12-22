@@ -7,6 +7,7 @@
 # does: a block outlasts a reboot, and a machine that never woke up would come
 # back without its keyboard. What was off stays off.
 
+# A folder: making one never follows or overwrites what is there.
 mark=${XDG_RUNTIME_DIR:?}/omabento-bluetooth-off
 lock=""
 
@@ -28,15 +29,14 @@ release() {
 
 falling_asleep() {
   if powered; then
-    : >"$mark"
+    mkdir -m 700 -- "$mark" 2>/dev/null
     timeout 3s bluetoothctl power off >/dev/null 2>&1
   fi
   release
 }
 awake() {
   [[ -n $lock ]] || hold
-  [[ -e $mark ]] || return
-  rm -f -- "$mark"
+  rmdir -- "$mark" 2>/dev/null || return
   # The adapter may need a moment to come back itself.
   for _ in 1 2 3 4 5; do
     timeout 3s bluetoothctl power on >/dev/null 2>&1
@@ -49,7 +49,7 @@ stop() {
   trap - EXIT
   release
   kill "$signals" 2>/dev/null
-  [[ ! -e $mark ]] || { rm -f -- "$mark"; timeout 3s bluetoothctl power on >/dev/null 2>&1; }
+  ! rmdir -- "$mark" 2>/dev/null || timeout 3s bluetoothctl power on >/dev/null 2>&1
   exit 0
 }
 

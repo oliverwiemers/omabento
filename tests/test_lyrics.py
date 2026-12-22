@@ -23,6 +23,7 @@ class Server(http.server.BaseHTTPRequestHandler):
 
     answers = {}
     asked = []
+    trickle = False
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
@@ -32,10 +33,18 @@ class Server(http.server.BaseHTTPRequestHandler):
         if status == 302:
             self.send_header("Location", body)
         self.end_headers()
+        for _ in range(40 if self.trickle else 0):
+            self.wfile.write(b" ")
+            self.wfile.flush()
+            time.sleep(0.1)
         self.wfile.write(body.encode() if isinstance(body, str) else json.dumps(body).encode())
 
     def log_message(self, *_):
         pass
+
+    def handle(self):
+        with contextlib.suppress(ConnectionError):
+            super().handle()
 
 
 class Lyrics(unittest.TestCase):
@@ -119,14 +128,47 @@ class Lyrics(unittest.TestCase):
         self.assertEqual(lyrics.synced_lines("[ti:x]\n[offset:+500]\n[00:02.00][00:05.00] <00:02.10> Refrain \x1b[31m\n[00:03]b\n[99:99:9]c"),
                          [[1500, "Refrain [31m"], [2500, "b"], [4500, "Refrain [31m"], [6039400, "c"]])
         self.assertEqual(len(lyrics.synced_lines("[00:01.00]a\n" * 5000)), lyrics.MAX_LINES)
+        # As much as an answer can hold of what takes a careless pattern forever.
+        began = time.monotonic()
+        for text in ("\n", " ", "[", "[00:01.00] ", "<1:2", "(official"):
+            lyrics.synced_lines(text * (lyrics.MAX_ANSWER // len(text)))
+        self.assertLess(time.monotonic() - began, 5)
 
     def test_what_it_prints(self):
         Server.answers = {"/api/get": (200, {"plainLyrics": "é"})}
         said = io.StringIO()
-        with contextlib.redirect_stdout(said):
-            lyrics.main(["--title=--artist", "--artist=-x", "--length=200"])
+        song = io.TextIOWrapper(io.BytesIO(json.dumps({"title": "Sóng", "artist": "Band", "album": "", "length": 200}).encode()))
+        with contextlib.redirect_stdout(said), mock.patch.object(lyrics.sys, "stdin", song):
+            lyrics.main()
+        lyrics.signal.alarm(0)
         self.assertEqual(json.loads(said.getvalue())["lines"], [[0, "é"]])
-        self.assertEqual(Server.asked[0][1]["track_name"], "--artist")
+        self.assertEqual(Server.asked[0][1]["track_name"], "Sóng")
+
+    def test_a_server_that_never_ends(self):
+        lyrics.signal.signal(lyrics.signal.SIGALRM, lyrics.late)
+        self.addCleanup(lyrics.signal.setitimer, lyrics.signal.ITIMER_REAL, 0)
+        lyrics.signal.setitimer(lyrics.signal.ITIMER_REAL, 0.3)
+        Server.answers = {"/api/get": (200, None)}
+        began = time.monotonic()
+        with mock.patch.object(Server, "trickle", True):
+            self.assertEqual(self.ask()["state"], "offline")
+        self.assertLess(time.monotonic() - began, 1.5)
+
+    def test_what_is_kept_is_the_users_own_file(self):
+        Server.answers = {"/api/get": (200, {"plainLyrics": "One"})}
+        self.ask()
+        (kept,) = self.cache.iterdir()
+        self.assertEqual((kept.stat().st_mode & 0o777, self.cache.stat().st_mode & 0o777), (0o600, 0o700))
+        # Something else in its place is neither read nor written through.
+        elsewhere = self.cache.parent / "elsewhere"
+        for plant in (lambda: kept.symlink_to(elsewhere), lambda: os.mkfifo(kept), lambda: kept.write_text("x" * (lyrics.MAX_ANSWER + 1)),
+                      lambda: kept.write_text("[" * 200000)):
+            elsewhere.write_text('{"state": "found", "lines": []}')
+            kept.unlink()
+            plant()
+            self.assertEqual(self.ask()["lines"], [[0, "One"]])
+            self.assertTrue(kept.is_file() and not kept.is_symlink())
+            self.assertEqual(elsewhere.read_text(), '{"state": "found", "lines": []}')
 
 
 if __name__ == "__main__":

@@ -11,6 +11,9 @@ BorderSurface {
   property alias text: area.text
   property alias placeholderText: area.placeholderText
   readonly property alias area: area
+  // What is pasted beyond this is cut off: with a million letters, the shell
+  // would stand still.
+  property int limit: 100000
 
   // The user changed it; assigning `text` doesn't count.
   signal edited()
@@ -43,7 +46,11 @@ BorderSurface {
       bottomPadding: Style.space(8)
       background: null
       selectByMouse: true
-      onTextChanged: if (activeFocus && !root.loading) root.edited()
+      onTextChanged: {
+        if (root.loading) return
+        if (length > root.limit) remove(root.limit, length)
+        else if (activeFocus) root.edited()
+      }
     }
   }
 

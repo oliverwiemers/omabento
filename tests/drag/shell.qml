@@ -59,6 +59,7 @@ ShellRoot {
       var hub = widget.show ? widget.page : ""
       var line = JSON.stringify({ icon: Math.round(widget.x + widget.width - 15), page: hub, open: widget.opened, segments: segments(widget, {}), shelf: !!service.shelf && service.shelf.shown,
                                   items: service.shelf ? service.shelf.items.map(function(item) { return item.value }) : null,
+                                  drawn: service.shelf ? service.shelf.items.filter(function(item) { return service.shelf.preview(item.value) !== "" }).length : 0,
                                   radial: !!service.radial && service.radial.shown, aim: service.radial ? service.radial.aim : -1,
                                   switcher: !!service.switcher && service.switcher.shown, index: service.switcher ? service.switcher.index : -1,
                                   timing: !!service.timer && service.timer.running, words: service.music ? service.music.words : "",

@@ -1,0 +1,38 @@
+# Changes
+
+## 0.5.0
+
+The first version for everyone.
+
+- A switch in the settings links the `omabento` command into `~/.local/bin`.
+- Covers and the shelf's previews are made outside the shell, with little memory and
+  time: a picture made for it could keep the shell busy for good.
+- Uninstalling stops if more or less would go by now than was shown, and locks every
+  package if Omarchy's own list can't be read.
+- Ports asks the system whose a port is, not the name a program gave itself.
+- Changing keys in Tap and hold runs no shell as root any more.
+- What is on its way to the lyrics server is no longer visible in the list of
+  processes, and a server that never finishes is given up on.
+- Keys and the close guard are given back even while Omabento is being removed.
+- `omabento run` does what is listed by `omabento actions` or opens a tool. Commands
+  and key presses of your own are for keys and the radial menu only.
+- Long answers from other programs, long notes and long texts no longer hold up the
+  shell. A note of more than 100 kB opens in the editor.
+
+## 0.4.0
+
+- Music, with cover, level and lyrics, in the bar if you like.
+- Tap and hold, through keyd; abbreviations for snippets, through espanso.
+- What is under way shows beside the icon.
+
+## 0.3.0
+
+- Keys, radial menu, window switcher, close guard and cleaning mode.
+
+## 0.2.0
+
+- Shelf, downloads, clean up, uninstall, audio and accessories.
+
+## 0.1.0
+
+- Timer, notes, snippets, links, processes and ports.

@@ -109,7 +109,10 @@ eq(run("apply")(want({ entry("F5", "F5") })), "reload", "given back, the user's 
 eq(#listeners, 0, "nothing listens")
 hyprland()
 run("apply")(want({ tab }))
-eq(run("clear")("a"), "reload", "leaving, too")
+-- As the shell says it when it goes, without this file.
+eq(omabento.clear("b"), "ok", "not someone else's")
+eq(omabento.clear("a"), "reload", "leaving, too")
+eq(omabento, nil, "nothing is left")
 
 -- The pointer, while the ring's button is down.
 hyprland()

@@ -29,10 +29,12 @@ function after(players, player) {
   return players.length > 0 ? players[(index + 1) % players.length] : null
 }
 
-// Only a picture on this computer; one from the web would tell its server.
-function cover(url) {
+// Where a player says its cover is, if that is on this computer: asking for one
+// from the web would tell its server.
+var MAX_COVER = 7000000
+function art(url) {
   var text = String(url || "")
-  return /^(file:\/\/\/|data:image\/)/.test(text) ? text : text.charAt(0) === "/" ? "file://" + text : ""
+  return text.length <= MAX_COVER && /^(\/|file:\/\/(localhost)?\/|data:image\/)/.test(text) ? text : ""
 }
 
 // Whether something is a song worth asking about: a call or a stream has no

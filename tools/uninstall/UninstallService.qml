@@ -42,7 +42,8 @@ Item {
 
   function remove(paths) {
     if (working || !plan || plan.error !== "") return
-    remover.command = service.system(["uninstall", plan.package].concat(paths))
+    var others = plan.packages.map(function(entry) { return entry.name }).filter(function(name) { return name !== root.plan.package })
+    remover.command = service.system(["uninstall", [plan.package].concat(others).join(",")].concat(paths))
     remover.running = true
   }
 

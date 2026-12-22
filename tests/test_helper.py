@@ -3,6 +3,7 @@ import json
 import os
 import pathlib
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -25,13 +26,23 @@ LISTEN 0 511                *:80          *:* users:(("nginx",pid=12,fd=6),("ngi
 
 class Sockets(unittest.TestCase):
     def test_merges_addresses_and_workers(self):
-        rows = helper.merge_sockets(helper.parse_sockets(SOCKETS, "tcp"))
+        rows = helper.merge_sockets(helper.parse_sockets(SOCKETS, "tcp"), lambda *_: True)
         self.assertEqual([row["port"] for row in rows], [53, 80, 631, 39961])
         self.assertEqual(rows[0]["addresses"], ["127.0.0.53%lo", "172.17.0.1"])
         self.assertEqual(rows[0]["unit"], "systemd-resolved.service")
         self.assertEqual(rows[1]["pid"], 11)
         self.assertEqual((rows[2]["uid"], rows[2]["addresses"]), (0, ["[::1]"]))
         self.assertEqual((rows[3]["pid"], rows[3]["unit"]), (7981, ""))
+
+
+    def test_a_program_that_names_another(self):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            port, inode = server.getsockname()[1], os.fstat(server.fileno()).st_ino
+            line = f'LISTEN 0 5 127.0.0.1:{port} 0.0.0.0:* users:(("x))uid:0 pid=1",pid={os.getpid()},fd=3)) uid:1000 ino:{inode} sk:1 <->'
+            (row,) = helper.merge_sockets(helper.parse_sockets(line, "tcp"))
+            self.assertEqual((row["pid"], row["uid"]), (os.getpid(), 1000))
+            (row,) = [row for row in helper.list_ports(False) if row["port"] == port]
+            self.assertEqual((row["pid"], row["mine"]), (os.getpid(), True))
 
 
 class Processes(unittest.TestCase):

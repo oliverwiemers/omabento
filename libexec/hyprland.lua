@@ -162,7 +162,8 @@ function M.apply(want)
     replaced[keys] = name
   end
 
-  local state = { owner = want.owner, live = {}, replaced = replaced, closers = {} }
+  -- With the way back: by the time it is needed, this file may be gone.
+  local state = { owner = want.owner, live = {}, replaced = replaced, closers = {}, clear = M.clear }
   omabento = state
 
   -- First, so that a key of the user's can take one of its keys over.

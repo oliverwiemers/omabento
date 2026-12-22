@@ -11,6 +11,9 @@
 //   run:some command             a command of the user's
 //   press:CTRL + C               keys, for the window in front
 //
+// The last two are only for keys and the radial menu, where the user has put
+// them: `omabento run` refuses them.
+//
 // Its name is the string action.<id>, or that of the tool or shortcut.
 //   tool      only there while this tool is on
 //   lua       done by Hyprland
@@ -75,6 +78,9 @@ function find(id) {
     lua: send("down") + " hl.timer(function() " + send("up") + " end, { timeout = 50, type = \"oneshot\" })"
   }
 }
+
+// Does the same whoever asks for it.
+function isFixed(id) { return find(id) !== null && !/^(run|press):/.test(String(id)) }
 
 // Everything there is to choose from, given which tools are on.
 function choices(enabled) {

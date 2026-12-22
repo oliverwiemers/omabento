@@ -41,7 +41,8 @@ Item {
     showDirs: true
     showDotAndDotDot: false
     showHidden: false
-    sortField: FolderListModel.Unsorted
+    // The newest first, as only so many are looked at.
+    sortField: FolderListModel.Time
     onStatusChanged: soon.restart()
     onCountChanged: soon.restart()
     onDataChanged: soon.restart()
@@ -58,7 +59,7 @@ Item {
     // Asked for a folder that isn't there, the model lists another one.
     if (folder === "" || listing.status !== FolderListModel.Ready || Files.fromUrl(listing.folder) !== folder) return
     var next = []
-    for (var i = 0; i < listing.count; i++) {
+    for (var i = 0; i < Math.min(listing.count, Model.LOOKED_AT); i++) {
       var modified = listing.get(i, "fileModified")
       next.push({
         name: String(listing.get(i, "fileName")), size: Number(listing.get(i, "fileSize")) || 0,

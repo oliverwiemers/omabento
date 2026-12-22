@@ -5,6 +5,7 @@
 // { key, address, appId, title, workspace, place, minimized, special, width, height }
 
 var MINIMIZED = "special:minimized"
+var MOST = 300
 
 function parse(text) {
   var raw = null
@@ -12,15 +13,15 @@ function parse(text) {
   return (Array.isArray(raw) ? raw : []).filter(function(client) {
     // A tab of a group that isn't on top is hidden, and comes with the group.
     return client && client.mapped !== false && client.hidden !== true && /^0x[0-9a-f]+$/i.test(String(client.address))
-  }).sort(function(a, b) { return order(a) - order(b) }).map(function(client) {
+  }).sort(function(a, b) { return order(a) - order(b) }).slice(0, MOST).map(function(client) {
     var workspace = client.workspace || {}
     var name = String(workspace.name || "")
     var size = Array.isArray(client.size) ? client.size : [16, 10]
     return {
       key: client.address,
       address: client.address,
-      appId: String(client["class"] || client.initialClass || ""),
-      title: String(client.title || ""),
+      appId: String(client["class"] || client.initialClass || "").slice(0, 200),
+      title: String(client.title || "").slice(0, 300),
       workspace: Number(workspace.id) || 0,
       place: name.indexOf("special:") === 0 ? "" : name,
       minimized: name === MINIMIZED,
@@ -36,7 +37,7 @@ function order(client) { return client.focusHistoryID >= 0 ? client.focusHistory
 
 // Every program with a window, and those in `more`, by name of its class.
 function appIds(windows, more) {
-  var seen = {}
+  var seen = Object.create(null)
   return windows.map(function(entry) { return entry.appId }).concat(more).filter(function(appId) {
     if (appId === "" || seen[appId] === true) return false
     seen[appId] = true

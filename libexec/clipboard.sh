@@ -18,6 +18,8 @@ set -o pipefail
 umask 077
 
 LIMIT=8192
+# What is put back after a paste; a picture can be large.
+KEEP=100000000
 
 # Everything wl-copy leaves running must let go of our output, or whoever
 # reads that waits for as long as the copy is on offer.
@@ -35,7 +37,7 @@ read)
     files=""
     ! grep -Fxq text/uri-list <<<"$offered" || files=$(timeout 2s wl-paste --no-newline --type text/uri-list 2>/dev/null | head -c 100000 | tr -d '\0\r')
     timeout 2s wl-paste --no-newline --type text 2>/dev/null | head -c 100000 | tr -d '\0' |
-      jq -Rsc --arg files "$files" '{text: .} + if $files == "" then {} else {files: $files} end'
+      jq -Rsc --rawfile files <(printf '%s' "$files") '{text: .} + if $files == "" then {} else {files: $files} end'
   fi
   ;;
 watched)
@@ -54,13 +56,13 @@ write-files)
   copy --type text/uri-list
   ;;
 replace)
-  request=$(cat)
+  request=$(head -c 100000)
   from=$(jq -r '.from' <<<"$request") && to=$(jq -r '.to' <<<"$request") || exit 1
-  [[ $(timeout 2s wl-paste --no-newline --type text 2>/dev/null) == "$from" ]] || exit 0
+  [[ $(timeout 2s wl-paste --no-newline --type text 2>/dev/null | head -c $((LIMIT + 1)) | tr -d '\0') == "$from" ]] || exit 0
   printf '%s' "$to" | copy --type 'text/plain;charset=utf-8'
   ;;
 paste)
-  work=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/omabento.XXXXXX") || exit 1
+  work=$(mktemp -d "${XDG_RUNTIME_DIR:?}/omabento.XXXXXX") || exit 1
   trap 'rm -rf -- "$work"' EXIT
   cat >"$work/text"
 
@@ -72,7 +74,8 @@ paste)
   if ! is_secret "$offered"; then
     for type in image/png image/jpeg text/uri-list 'text/plain;charset=utf-8' text/plain UTF8_STRING; do
       if grep -Fxq "$type" <<<"$offered"; then
-        timeout 2s wl-paste --no-newline --type "$type" >"$work/kept" 2>/dev/null && kept=$type
+        timeout 2s wl-paste --no-newline --type "$type" 2>/dev/null | head -c $((KEEP + 1)) >"$work/kept" && kept=$type
+        (($(stat -c %s "$work/kept") <= KEEP)) || kept=""
         break
       fi
     done

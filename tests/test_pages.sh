@@ -23,4 +23,15 @@ dev/look --out "$work" --language en --script "tests/pages/$name.json" >"$work/l
 status=$?
 cat "$work/log"
 ((status == 0)) || exit 1
-[[ ! -f tests/pages/$name.calls ]] || diff "tests/pages/$name.calls" <(sed -n 's/^LOOK_CALL //p' "$work/log")
+[[ -f tests/pages/$name.calls ]] || exit 0
+# What sets out together at first may arrive in any order; the rest may not.
+case $name in
+timer) together=2 ;; # the sound and the notification
+audio) together=3 ;; # both lists of devices, and what tells of new ones
+*) together=0 ;;
+esac
+sed -n 's/^LOOK_CALL //p' "$work/log" >"$work/made"
+diff "tests/pages/$name.calls" <(
+  head -n "$together" "$work/made" | LC_ALL=C sort
+  tail -n "+$((together + 1))" "$work/made"
+)

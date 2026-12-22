@@ -1,7 +1,6 @@
 import QtQuick
 import qs.Commons
 import qs.Ui
-import "../../core/Files.js" as Files
 import "../../ui"
 import "Model.js" as Model
 
@@ -46,9 +45,7 @@ CursorSurface {
       id: preview
       anchors.fill: parent
       visible: status === Image.Ready
-      source: root.item.kind === "file" && root.about && Files.hasPreview(root.item.value, root.about.size)
-        ? Files.toUrl(root.item.value) : ""
-      sourceSize { width: 96; height: 96 }
+      source: root.item.kind === "file" ? root.shelf.preview(root.item.value) : ""
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
       cache: false

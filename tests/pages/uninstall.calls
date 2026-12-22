@@ -1,1 +1,1 @@
-system uninstall obsidian /home/you/.config/obsidian /home/you/.cache/obsidian
+system uninstall obsidian,electron39 /home/you/.config/obsidian /home/you/.cache/obsidian

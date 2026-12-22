@@ -1,7 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """The lyrics of one song from lrclib.net, as JSON.
 
-  lyrics.py --title TITLE --artist ARTIST --length SECONDS [--album ALBUM]
+  lyrics.py    reads {"title", "artist", "album", "length"} on stdin, length in
+               seconds; as arguments, any user's ps could read them
 
 The only part of Omabento that goes online, and only once its user has
 switched lyrics on. What it sends are these four things. What comes back is
@@ -14,20 +15,24 @@ each pair is 0.
 Run with python3 -I. Standard library only.
 """
 
-import argparse
 import hashlib
 import http.client
 import json
 import os
 import re
+import signal
+import stat
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-SERVER = os.environ.get("OMABENTO_LYRICS_SERVER", "https://lrclib.net")
+SERVER = "https://lrclib.net"
 TIMEOUT = 8
+# For all of it: a server that sends a byte now and then is never late.
+DEADLINE = 25
 MAX_ANSWER = 1_000_000
 MAX_LINES = 1000
 MAX_TEXT = 300
@@ -83,7 +88,7 @@ def fetch(path, query):
         raise Offline
     try:
         return json.loads(body)
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise Offline from error
 
 
@@ -116,7 +121,7 @@ def one_line(text):
 
 def synced_lines(text):
     """[mm:ss.xx] before a line says when; a refrain can have several."""
-    shift = re.search(r"^\s*\[offset:\s*([+-]?\d{1,6})\s*\]", text, re.MULTILINE)
+    shift = re.search(r"^[ \t]*\[offset:[ \t]*([+-]?\d{1,6})[ \t]*\]", text, re.MULTILINE)
     shift = int(shift.group(1)) if shift else 0
     lines = []
     for line in text.splitlines():
@@ -157,23 +162,32 @@ def folder():
 
 def kept(path):
     try:
-        age = time.time() - os.stat(path).st_mtime
-        with open(path, encoding="utf-8") as handle:
-            answer = json.load(handle)
-        if not isinstance(answer["lines"], list) or answer["state"] == "none" and age > ASK_AGAIN:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        with open(descriptor, "rb") as handle:
+            found = os.fstat(descriptor)
+            body = handle.read(MAX_ANSWER + 1) if stat.S_ISREG(found.st_mode) else b""
+        answer = json.loads(body) if len(body) <= MAX_ANSWER else None
+        if not isinstance(answer["lines"], list) or answer["state"] == "none" and time.time() - found.st_mtime > ASK_AGAIN:
             return None
         return answer
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
 
 
 def keep(path, answer):
+    place = os.path.dirname(path)
     try:
-        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-        with open(path + ".new", "w", encoding="utf-8") as handle:
-            json.dump(answer, handle, ensure_ascii=False)
-        os.replace(path + ".new", path)
-        others = sorted(os.scandir(os.path.dirname(path)), key=lambda entry: entry.stat().st_mtime)
+        os.makedirs(place, mode=0o700, exist_ok=True)
+        # Under a name nobody can guess, and for the user's eyes only.
+        descriptor, draft = tempfile.mkstemp(dir=place)
+        try:
+            with open(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(answer, handle, ensure_ascii=False)
+            os.replace(draft, path)
+        except BaseException:
+            os.unlink(draft)
+            raise
+        others = sorted(os.scandir(place), key=lambda entry: entry.stat(follow_symlinks=False).st_mtime)
         for entry in others[:-MAX_KEPT]:
             os.unlink(entry.path)
     except OSError:
@@ -195,18 +209,19 @@ def lyrics(title, artist, album, length):
     return answer
 
 
-def main(arguments):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--title", required=True)
-    parser.add_argument("--artist", required=True)
-    parser.add_argument("--album", default="")
-    parser.add_argument("--length", type=int, required=True)
-    given = parser.parse_args(arguments)
-    print(json.dumps(lyrics(given.title, given.artist, given.album, given.length)))
+def late(*_):
+    raise Offline
+
+
+def main():
+    signal.signal(signal.SIGALRM, late)
+    signal.alarm(DEADLINE)
+    given = json.loads(sys.stdin.buffer.read(20000))
+    print(json.dumps(lyrics(str(given["title"]), str(given["artist"]), str(given["album"]), int(given["length"]))))
 
 
 if __name__ == "__main__":
     try:
-        sys.exit(main(sys.argv[1:]))
+        main()
     except BrokenPipeError:
         os._exit(0)

@@ -26,6 +26,6 @@ function parseList(text) {
     return note && validName(note.file) && typeof note.title === "string" && typeof note.modified === "number"
   }).map(function(note) {
     return { key: note.file, file: note.file, title: note.title.slice(0, 200),
-             excerpt: String(note.excerpt || "").slice(0, 300), modified: note.modified }
+             excerpt: String(note.excerpt || "").slice(0, 300), modified: note.modified, long: note.long === true }
   })
 }

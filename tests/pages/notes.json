@@ -9,5 +9,7 @@
   {"keys": "<Escape>", "wait": 400, "shoot": false},
   {"keys": "<Delete><Return>", "wait": 500, "shoot": false},
   {"do": "service.notes.add('von aussen'); service.notes.add('gleich danach')", "wait": 500, "shoot": false},
-  {"do": "return service.notes.list.map(n=>n.title).sort()", "expect": ["Zweite", "gleich danach", "von aussen"], "shoot": false}
+  {"do": "return service.notes.list.map(n=>n.title).sort()", "expect": ["Zweite", "gleich danach", "von aussen"], "shoot": false},
+  {"do": "var area = null; var look = function(item) { for (var i = 0; i < item.children.length; i++) { var child = item.children[i]; if (child.limit) area = child; else look(child) } }; look(view); var began = Date.now(); area.load('x'.repeat(100000)); area.area.append('more'); return [area.text.length, Date.now() - began < 10000]", "expect": [100000, true], "shoot": false},
+  {"do": "view.openNote({ file: 'long.md', long: true }); return view.editing", "expect": false, "wait": 500, "shoot": false}
 ]

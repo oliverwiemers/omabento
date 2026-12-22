@@ -104,16 +104,22 @@ stand_in gio <<<'echo "gio $*" >>"$LOOK_WORK/calls"; [[ $(realpath -ms -- "${@: 
 stand_in python3 <<'SH'
 answer=$LOOK_WORK/home/system/${3:-}.json
 if [[ ${2:-} == */lyrics.py ]]; then
-  echo "lyrics $(shift 2; echo "$*")" >>"$LOOK_WORK/calls"
+  echo "lyrics $(cat)" >>"$LOOK_WORK/calls"
   cat "$LOOK_WORK/home/system/lyrics.json" 2>/dev/null
   exit
 fi
 [[ ${2:-} == */system.py ]] || exec /usr/bin/python3 "$@"
-case ${3:-} in clean | uninstall | keyd-apply) echo "system $(shift 2; echo "$*")" >>"$LOOK_WORK/calls" ;; esac
+case ${3:-} in
+clean | uninstall | keyd-apply)
+  echo "system $(shift 2; echo "$*")" >>"$LOOK_WORK/calls"
+  # Never for real.
+  [[ -f $answer ]] || { echo '{"result": "failed", "message": ""}'; exit; } ;;
+esac
 if [[ -f $answer ]]; then cat "$answer"; else exec /usr/bin/python3 "$@"; fi
 SH
 stand_in xdg-user-dir <<<'echo "$LOOK_WORK/home/downloads"'
-for name in pkexec setpriv xdg-open gdbus bluetoothctl systemd-inhibit pactl; do
+stand_in setpriv <<<'[[ ${3:-} == wl-paste ]] && exec "${@:3}"; echo "setpriv $*" >>"$LOOK_WORK/calls"'
+for name in pkexec xdg-open gdbus bluetoothctl systemd-inhibit pactl; do
   stand_in "$name" <<<"echo \"$name \$*\" >>\"\$LOOK_WORK/calls\""
 done
 # Whatever a shortcut could start on the real desktop, too.
@@ -177,7 +183,7 @@ ShellRoot {
     }
     TestCase { id: test; when: false; width: 1; height: 1 }
   }
-  Omabento.Service { id: service }
+  Omabento.Service { id: service; python: "$work/bin/python3" }
 
   // "abc<Down><Ctrl+n>"
   function type(keys) {
@@ -230,7 +236,7 @@ ShellRoot {
 }
 QML
 
-export XDG_CONFIG_HOME=$work/home/config XDG_DATA_HOME=$work/home/data XDG_STATE_HOME=$work/home/state XDG_CACHE_HOME=$work/home/cache
+export XDG_BIN_HOME=$work/home/commands XDG_CONFIG_HOME=$work/home/config XDG_DATA_HOME=$work/home/data XDG_STATE_HOME=$work/home/state XDG_CACHE_HOME=$work/home/cache
 # The theme and the language still come from the real config.
 mkdir -p "$XDG_CONFIG_HOME"
 ln -s "$HOME/.config/omarchy" "$XDG_CONFIG_HOME/omarchy"

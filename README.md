@@ -1,8 +1,8 @@
 # Omabento
 
 A bento box of small tools behind one icon in the [Omarchy](https://omarchy.org)
-bar. Pick the compartments you want; the rest stays switched off and isn't
-loaded.
+bar. Keep the compartments you want and switch off the rest in the settings; what
+is off isn't loaded.
 
 ![Omabento's box, a pomodoro, music with its lyrics, the shelf, cleaning up and the radial menu's page](preview.png)
 
@@ -10,7 +10,7 @@ loaded.
 | --- | --- |
 | **Timer** | Countdown with a name (`10 Tea`, `1h30`, `4:30`), pomodoro and stopwatch. The time left shows in the bar, and a running clock survives a restart of the shell. |
 | **Notes** | Quick notes that save themselves, one Markdown file each. |
-| **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. Your clipboard is put back afterwards. With [espanso](https://espanso.org), an abbreviation expands while you type. |
+| **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. What you had copied is put back afterwards. With [espanso](https://espanso.org), an abbreviation expands while you type. |
 | **Links** | Takes tracking parameters and redirects off web links: once, or on every link you copy. |
 | **Shelf** | Put files, links and text down on the way from one window to another. Drag them onto the bar icon and out again, one or all at once. |
 | **Downloads** | What is in your downloads folder and what is still on its way, with a count in the bar. Drag files straight out of the list. |
@@ -43,29 +43,28 @@ several monitors.
 Omarchy 4.6 or later with the Omarchy shell. Everything Omabento calls comes
 with Omarchy, but for two programs that two of its features need: keyd for Tap and
 hold, espanso for expanding abbreviations. Their pages offer to install them, in a
-terminal where you see what comes.
+terminal where you see what comes. keyd is one of Arch's packages; espanso comes from
+the AUR, so have a look at its build file when `yay` offers to show it.
 
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/oliverwiemers/menu-bar.git --enable
+omarchy plugin add https://github.com/oliverwiemers/omabento.git --enable
 ```
+
+A click on the new icon opens the box. The settings, `S` or the cog, also have a
+switch for the `omabento` command: it links it into `~/.local/bin`.
 
 After an update with `omarchy plugin update`, run `omarchy restart shell`: until
 then the shell keeps running the version it has loaded.
-
-For the `omabento` command, link it onto your `PATH`:
-
-```bash
-ln -s ~/.config/omarchy/plugins/io.github.oliverwiemers.omabento/bin/omabento ~/.local/bin/
-```
 
 ## Keyboard
 
 Everything works without the mouse. In the box, the arrow keys and Enter open a
 tool, `1` to `9` open the first nine directly, and `S` opens the settings. In a
 list, type to search; Enter opens or acts, Delete removes, and Escape goes back.
-Ending and deleting always take a second press.
+Ending a process and deleting anything take a second press. Taking something off the
+shelf doesn't, as the file stays, and neither does closing a window in the switcher.
 
 | Where | Keys |
 | --- | --- |
@@ -106,6 +105,9 @@ omabento disable ports
 omabento help
 ```
 
+While `omabento note` hands a note over, other users of the computer could see its
+text in the list of processes. In the box, a note goes straight into its file.
+
 ## Files
 
 | Path | Holds |
@@ -114,36 +116,42 @@ omabento help
 | `~/.config/omabento/snippets.json` | Snippets |
 | `~/.local/share/omabento/notes/` | Notes |
 | `~/.local/state/omabento/timer.json` | The running clock |
-| `~/.local/state/omabento/shelf.json` | What is on the shelf: where files are, not the files |
+| `~/.local/state/omabento/shelf.json` | What is on the shelf: links, texts, and where files are, not the files |
 | `~/.cache/omabento/lyrics/` | Lyrics fetched so far |
 | `~/.config/espanso/match/omabento.yml` | Snippets with an abbreviation, for espanso; only while that is on |
 | `/etc/keyd/omabento.conf` | The keys of Tap and hold; only once you applied some |
+| `~/.local/bin/omabento` | A link to the command; only once you switched it on |
 
-The first five can be edited by hand; changes are picked up at once. A file that
-can't be read is reported and left alone, never overwritten.
+The first three can be edited by hand; changes are picked up at once. Settings or
+snippets with a mistake in them are reported and left alone, never overwritten.
 
 ## Privacy and safety
 
 - Omabento goes online for one thing only, the lyrics, and not before you switch
   them on. While the Music page is open or the bar shows the song, title, artist,
   album and length of what plays go to [lrclib.net](https://lrclib.net), videos in
-  the browser included. Each song is asked for once and then kept. Covers are shown
-  only when they are on this computer.
+  the browser included. What comes back is kept, so a song is asked for once, and one
+  without lyrics again after a week.
+- Covers are shown only when they are on this computer. ImageMagick makes them and the
+  shelf's previews small, outside the shell and with little memory and time, as a
+  picture can be made to choke whatever opens it.
 - It watches the clipboard only while "Clean every copied link" is on, and never
   reads what a password manager has marked as secret.
 - A snippet passes through the clipboard marked as sensitive, so it stays out of
-  the clipboard history.
+  the clipboard history. What was there before comes back, unless a password manager
+  had put it there.
 - Ending a process checks that it is still the one you picked. Processes your
   session needs can't be ended from here, and another user's asks for your
   password.
 - Deleted notes and downloads go to the trash.
 - Cleaning up shows what would go, and deletes one row at a time, for good. In your
-  home folder that is only the trash and folders directly in `~/.cache`. A cache
-  that a running program uses can't be picked. The last two versions of every
+  home folder that is only the trash and folders directly in `~/.cache`. A cache in
+  which a running program has a file open can't be picked. The last two versions of every
   installed package and two weeks of logs stay.
-- Uninstalling shows every package that would go. Omarchy's own and those the
-  system needs to start are locked. Leftovers go to the trash, and only the ones
-  you leave ticked; what may be your own data isn't ticked.
+- Uninstalling shows every package that would go, and stops if that has changed by the
+  time you confirm. Omarchy's own and those the system needs to start are locked.
+  Leftovers go to the trash, and only the ones you leave ticked; what may be your own
+  data isn't ticked.
 - Keys and the close guard live in Hyprland while Omabento runs, not in your
   config. A key that Omarchy or you already use is only taken over when you say so,
   and works as before once you remove it here or switch the tool off.
@@ -157,7 +165,12 @@ can't be read is reported and left alone, never overwritten.
 - The cleaning mode is a window over everything else. Should the shell ever stop,
   it is gone and keyboard and mouse are back.
 - Removing packages, old package files and system logs, and changing keys in Tap and
-  hold, asks for your password. No part of Omabento itself runs as root.
+  hold, asks for your password. What then runs as root are Arch's own programs:
+  `pacman`, `paccache`, `journalctl`, `kill`, and for keyd `systemd-run` with `install`
+  or `rm` and `systemctl`. No file of Omabento's and no shell runs as root.
+- Any program you run can use the `omabento` command, as it can use your files. So the
+  command only does what a click in the box would. Running a command or pressing keys
+  of your choice is for the keys and the radial menu, not for `omabento run`.
 
 ## Known limits
 
@@ -187,17 +200,33 @@ can't be read is reported and left alone, never overwritten.
 
 ## Remove
 
-If you use Tap and hold or espanso, remove the keys and switch the abbreviations
-off on their pages first. Later, that means deleting `/etc/keyd/omabento.conf` and
-restarting keyd, and deleting `~/.config/espanso/match/omabento.yml`.
+First switch off, in the box, what reaches beyond it, if you use it: the keys of Tap
+and hold and the abbreviations for espanso on their pages, the `omabento` command in
+the settings. Then:
 
 ```bash
 omarchy plugin remove io.github.oliverwiemers.omabento
-rm ~/.local/bin/omabento
 ```
 
-Your notes and settings stay until you delete the folders above. keyd and espanso
-stay installed.
+What Omabento does while it runs ends with it: keys, the close guard, switching
+Bluetooth off, watching the clipboard. Your notes, snippets, settings and the lyrics
+stay until you delete the folders named under [Files](#files). keyd and espanso stay
+installed, and espanso keeps starting with your session until you run
+`espanso service unregister`.
+
+If it is gone already, `/etc/keyd/omabento.conf` (then restart keyd),
+`~/.config/espanso/match/omabento.yml` and `~/.local/bin/omabento` can simply be
+deleted.
+
+## Help with it
+
+Found something wrong, or missing? [Open an issue](https://github.com/oliverwiemers/omabento/issues)
+with your Omarchy version (`omarchy version`). Please report a security problem
+[privately](https://github.com/oliverwiemers/omabento/security/advisories/new).
+
+For another language, copy `i18n/en.json` to the language's code, such as
+`da.json`, and translate the values; `tests/run` says what is missing. For a new
+tool, open an issue first, so that nobody works in vain.
 
 ## Development
 
@@ -207,9 +236,10 @@ dev/look timer notes          # draw pages into ./look without touching the shel
 ```
 
 `dev/look` puts stand-ins in place of the clipboard, notifications, players, the
-lyrics server and everything else that would reach your desktop. A tool is a folder in `tools/` and an entry in
-`core/Registry.js`. Its logic lives in `Model.js`, without QML, so it can be
-tested with Node.
+lyrics server and everything else that would reach your desktop. A tool is a folder
+in `tools/` and an entry in `core/Registry.js`. Its logic lives in `Model.js`, without
+QML, so it can be tested with Node. Why things are the way they are is written down in
+[docs/PLAN.md](docs/PLAN.md), in German.
 
 To try your edits in the bar, link the folder there once. The shell keeps the code
 it has loaded, so restart it after each change:

@@ -110,7 +110,7 @@ Item {
   Process {
     id: looker
     property bool asking: false
-    command: ["timeout", "5s", "bash", "-c", "omarchy-audio-sink-availability; omarchy-audio-sink-availability sources"]
+    command: root.service.capped(200000, ["bash", "-c", "omarchy-audio-sink-availability; omarchy-audio-sink-availability sources"])
     stdout: StdioCollector {
       onStreamFinished: {
         looker.asking = false

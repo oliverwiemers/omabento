@@ -16,12 +16,16 @@ start models node --test tests/*.test.js
 start helper python3 tests/test_helper.py
 start system python3 tests/test_system.py
 start lyrics python3 tests/test_lyrics.py
+start picture python3 tests/test_picture.py
+start capped tests/test_capped.sh
+start link tests/test_command.sh
 start command tests/test_cli.sh
 start bluetooth tests/test_bluetooth.sh
 command -v lua >/dev/null && start hyprland lua tests/test_hyprland.lua libexec
 command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/*.sh dev/look tests/run tests/*.sh tests/pages/*/bin/*
 command -v omarchy-plugin-validate >/dev/null && start manifest omarchy-plugin-validate .
 if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell ]] && command -v quickshell >/dev/null; then
+  start install tests/test_install.sh
   start look dev/look --out "$work/look"
   for page in tests/pages/*.json; do
     page=$(basename "$page" .json)

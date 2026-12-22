@@ -132,6 +132,9 @@ test("actions are words", () => {
   const press = Actions.find("press:CTRL + SHIFT + C")
   assert.equal(press.detail, "CTRL + SHIFT + C")
   assert.match(press.lua, /mods = "CTRL SHIFT", key = "C", state = "down".*state = "up"/)
+  // What anything that reaches the shell's IPC may ask for.
+  for (const id of ["window.close", "screenshot", "open:notes"]) assert.equal(Actions.isFixed(id), true, id)
+  for (const id of ["run:true", "press:CTRL + C", "run: x", "nonsense", ""]) assert.equal(Actions.isFixed(id), false, id)
   const none = Actions.choices(() => false).map(action => action.id)
   assert.ok(none.includes("lock") && none.includes("clipboard") && !none.includes("wipe") && !none.includes("open:notes"))
   assert.ok(Actions.FIRST_RADIAL.every(id => Actions.find(id)))

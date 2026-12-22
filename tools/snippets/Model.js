@@ -3,7 +3,7 @@
 // ~/.config/omabento/snippets.json: { "version": 1, "snippets": [{ id, name, text, abbreviation }] }
 // The abbreviation is for espanso, and most have none.
 
-var MAX_SNIPPETS = 500
+var MAX_SNIPPETS = 2000
 var MAX_NAME = 120
 var MAX_TEXT = 100000
 
@@ -19,11 +19,12 @@ function parse(text) {
   var raw = null
   try { raw = JSON.parse(source) } catch (e) { return { snippets: [], error: true } }
   var list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.snippets) ? raw.snippets : null)
-  if (!list) return { snippets: [], error: true }
+  // Saving what was read would throw the rest away.
+  if (!list || list.length > MAX_SNIPPETS) return { snippets: [], error: true }
 
   var seen = {}
   var snippets = []
-  for (var i = 0; i < list.length && snippets.length < MAX_SNIPPETS; i++) {
+  for (var i = 0; i < list.length; i++) {
     var entry = list[i]
     if (!entry || typeof entry !== "object" || typeof entry.text !== "string" || entry.text === "") continue
     // Written by hand, an entry may have no id, or a copied one.

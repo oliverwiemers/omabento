@@ -23,7 +23,15 @@ Column {
     Qt.callLater(hub.focusPage)
   }
 
-  function openNote(file) { notes.openNote(file); show() }
+  function openNote(row) {
+    // More than the shell should hold; an editor can.
+    if (row.long) {
+      edit(row.file)
+      return
+    }
+    notes.openNote(row.file)
+    show()
+  }
   function newNote() { notes.newNote(); show() }
 
   function back() {
@@ -34,8 +42,11 @@ Column {
   }
 
   function openInEditor() {
-    var path = notes.folder + "/" + notes.current
     notes.flush()
+    edit(notes.current)
+  }
+  function edit(file) {
+    var path = notes.folder + "/" + file
     service.closeThen(function() { root.service.run(["omarchy-launch-editor", path]) })
   }
 
@@ -107,7 +118,7 @@ Column {
       trailingSubtitle: row ? root.hub.ago(row.modified * 1000, root.now) : ""
     }
 
-    onActivated: function(row) { root.openNote(row.file) }
+    onActivated: function(row) { root.openNote(row) }
     onRemoveRequested: function(row) {
       arm(row, [{ id: "remove", text: root.hub.t("notes.trash"), urgent: true }, { id: "cancel", text: root.hub.t("common.cancel") }])
     }

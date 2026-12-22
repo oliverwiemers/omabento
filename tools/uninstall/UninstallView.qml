@@ -82,6 +82,7 @@ Column {
     }
     if (last.result === "denied") return hub.t("common.denied")
     if (last.result === "running") return hub.t("uninstall.running").arg(last.by)
+    if (last.result === "changed") return hub.t("uninstall.changed")
     return hub.t("common.failed").arg(last.message)
   }
 

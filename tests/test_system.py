@@ -199,13 +199,13 @@ class Packages(Home):
         self.assertEqual([row["path"] for row in system.leftovers(names, vendors, set())],
                          [str(self.home / ".config/mozilla/firefox")])
 
-    def uninstall(self, chosen, outcome="ok", **changes):
-        agreed = {"running": [], "leftovers": [{"path": "/a"}, {"path": "/b"}], **changes}
+    def uninstall(self, chosen, outcome="ok", shown=("x", "y"), **changes):
+        agreed = {"running": [], "leftovers": [{"path": "/a"}, {"path": "/b"}], "packages": [{"name": "x"}, {"name": "y"}], **changes}
         done = []
         with mock.patch.object(system, "plan", return_value=agreed), \
                 mock.patch.object(system, "as_root", side_effect=lambda command: done.append(command) or {"result": outcome}), \
                 mock.patch.object(system, "run", side_effect=lambda command: done.append(command) or mock.Mock(returncode=0)):
-            return system.uninstall("x", chosen), done
+            return system.uninstall(shown, chosen), done
 
     def test_only_planned_leftovers_go(self):
         result, done = self.uninstall(["/a", "/etc"])
@@ -217,6 +217,19 @@ class Packages(Home):
         self.assertEqual((result, len(done)), ({"result": "denied"}, 1))
         result, done = self.uninstall(["/a"], running=["x"])
         self.assertEqual((result["result"], done), ("running", []))
+
+    def test_only_what_was_shown_goes(self):
+        for shown in (["x"], ["x", "y", "z"]):
+            self.assertEqual(self.uninstall(["/a"], shown=shown), ({"result": "changed"}, []))
+
+    def test_without_omarchys_list_everything_is_omarchys(self):
+        for answer in (subprocess.CompletedProcess([], 1, "", "no"), subprocess.CompletedProcess([], 1, "grim\n", ""),
+                       subprocess.CompletedProcess([], 0, "", "")):
+            with mock.patch.object(system, "run", return_value=answer):
+                self.assertEqual(system.guard("anything", system.omarchy_defaults()), "omarchy")
+        with mock.patch.object(system, "run", return_value=subprocess.CompletedProcess([], 0, "grim\nobsidian\n", "")):
+            defaults = system.omarchy_defaults()
+        self.assertEqual([system.guard(name, defaults) for name in ("grim", "obsidian", "folio")], ["omarchy", "", ""])
 
 
 class Command(unittest.TestCase):
@@ -232,10 +245,10 @@ class Keyd(Home):
         self.etc.mkdir()
         self.root = []
 
-        def run(command, **_):
+        def run(command, given="", **_):
             """keyd and the service as they answer; what would run as root, noted."""
-            if command[0] == "pkexec":
-                self.root.append(command[1:])
+            if command[0] == "/usr/bin/pkexec":
+                self.root.append((command[1:], given))
             return subprocess.CompletedProcess(command, 1 if command[:2] == ["keyd", "check"] and self.wrong else 0, "", "line 3: no\n" if self.wrong else "")
 
         self.wrong = False
@@ -262,24 +275,33 @@ class Keyd(Home):
             system.keyd_apply(["tab:esc:same", "tab:enter:same"])
         self.assertEqual(self.root, [])
 
+    @staticmethod
+    def after(command):
+        return [word.partition("ExecStartPost=")[2] for word in command if word.startswith("--property=ExecStartPost=")]
+
+    def really(self, command, text):
+        """The first of the programs, as this user and in a folder of its own."""
+        first = next(place for place, word in enumerate(command[1:], 1) if not word.startswith("--"))
+        self.assertTrue(command[first].startswith("/usr/bin/"))
+        subprocess.run([word.replace("/etc/keyd", str(self.etc)) for word in command[first:]], input=text, text=True, check=True)
+
     def test_writes_and_reads_back(self):
         self.assertEqual(system.keyd_state(), {"installed": True, "running": True, "others": [], "rules": []})
         self.assertEqual(system.keyd_apply([]), {"result": "ok"})
         self.assertEqual(self.root, [])
         self.assertEqual(system.keyd_apply(["capslock:esc:control", "tab:same:same"]), {"result": "ok"})
-        (command,) = self.root
-        self.assertEqual(command[:2] + command[3:4], ["/usr/bin/bash", "-c", "omabento"])
-        self.assertEqual(command[2], system.KEYD_WRITE)
-        text = command[4]
-        # What would run as root does what it says, short of the service.
-        script = command[2].replace("/etc/keyd", str(self.etc)).replace("systemctl", "true ")
-        subprocess.run([command[0], "-c", script, "omabento", text], check=True)
+        ((command, text),) = self.root
+        self.assertEqual(command, system.KEYD_WRITE)
+        self.assertEqual(self.after(command), ["/usr/bin/systemctl enable keyd.service", "/usr/bin/systemctl restart keyd.service"])
+        self.really(command, text)
         self.assertEqual((self.etc / "omabento.conf").read_text(), text)
+        self.assertEqual((self.etc / "omabento.conf").stat().st_mode & 0o777, 0o644)
         self.assertEqual(os.listdir(self.etc), ["omabento.conf"])
         self.assertEqual(system.keyd_state()["rules"], [["capslock", "esc", "control"]])
         system.keyd_apply([])
-        self.assertEqual(self.root[1], ["/usr/bin/bash", "-c", system.KEYD_REMOVE])
-        subprocess.run([command[0], "-c", system.KEYD_REMOVE.replace("/etc/keyd", str(self.etc)).replace("systemctl", "true ")], check=True)
+        self.assertEqual(self.root[1], (system.KEYD_REMOVE, ""))
+        self.assertEqual(self.after(system.KEYD_REMOVE), ["/usr/bin/systemctl disable --now keyd.service"])
+        self.really(system.KEYD_REMOVE, "")
         self.assertEqual(os.listdir(self.etc), [])
 
     def test_leaves_others_alone(self):

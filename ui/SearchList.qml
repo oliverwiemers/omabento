@@ -188,6 +188,9 @@ Column {
     boundsBehavior: Flickable.StopAtBounds
     // The wheel scrolls it; a drag would fight with a click on a row.
     interactive: false
+    // Rows out of sight are light enough to be made when they are due. Made ahead,
+    // Qt complains when the list goes before they are done.
+    cacheBuffer: 0
     model: ListModel { id: model }
 
     WheelScroll { flickable: list; gate: gate }

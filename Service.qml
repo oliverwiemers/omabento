@@ -41,9 +41,14 @@ Item {
     return path.indexOf(home) === 0 ? "~/" + path.slice(home.length) : path
   }
 
-  function helper(args) { return ["python3", "-I", libexec + "/helper.py"].concat(args) }
-  function system(args) { return ["python3", "-I", libexec + "/system.py"].concat(args) }
+  // The system's own, whatever else is on the PATH. dev/look puts another here.
+  property string python: "/usr/bin/python3"
+  function program(name, args) { return [python, "-I", libexec + "/" + name].concat(args) }
+  function helper(args) { return program("helper.py", args) }
+  function system(args) { return program("system.py", args) }
   function clipboardCommand(args) { return ["bash", libexec + "/clipboard.sh"].concat(args) }
+  // What a command prints, or nothing if that is more than `bytes`.
+  function capped(bytes, command) { return ["bash", libexec + "/capped.sh", String(bytes)].concat(command) }
 
   // --- words ---------------------------------------------------------------
 
@@ -59,11 +64,12 @@ Item {
   // --- config --------------------------------------------------------------
 
   // A file put into a folder that isn't there yet would go unnoticed, so the
-  // folder comes first, and reading and watching after it.
+  // folders come first, and reading and watching after them. What is in them is
+  // nobody else's business.
   property bool ready: false
   Process {
     running: true
-    command: ["mkdir", "-p", "--", root.configDir]
+    command: ["mkdir", "-p", "-m", "700", "--", root.configDir, root.dataDir, root.stateDir]
     onExited: root.ready = true
   }
 
@@ -81,6 +87,22 @@ Item {
   }
 
   function toolEnabled(id) { return Config.toolEnabled(config, id) }
+  // Whether the omabento command is linked: { state, path, found }, see
+  // libexec/command.sh, or null before anyone asked.
+  property var commandLink: null
+  function linkCommand(verb) {
+    if (linker.running) return
+    linker.command = ["bash", libexec + "/command.sh", verb]
+    linker.running = true
+  }
+  Process {
+    id: linker
+    stdout: StdioCollector {
+      onStreamFinished: { try { root.commandLink = JSON.parse(text) } catch (e) {} }
+    }
+    onExited: if (command[2] !== "status") Qt.callLater(root.linkCommand, "status")
+  }
+
   function setTool(id, on) {
     // What it left with other programs goes with it.
     var item = toolServices[id]
@@ -185,13 +207,13 @@ Item {
   // --- programs ------------------------------------------------------------
 
   // The desktop entry of a window's class, which is not always spelled alike.
-  function program(appId) { return appId ? DesktopEntries.heuristicLookup(appId) : null }
+  function desktopEntry(appId) { return appId ? DesktopEntries.heuristicLookup(appId) : null }
   function programName(appId) {
-    var entry = program(appId)
+    var entry = desktopEntry(appId)
     return entry && entry.name ? entry.name : String(appId || "")
   }
   function programIcon(appId) {
-    var entry = program(appId)
+    var entry = desktopEntry(appId)
     return Quickshell.iconPath(entry && entry.icon ? entry.icon : String(appId || ""), true)
   }
 
@@ -264,16 +286,19 @@ Item {
   function install(command) { closeThen(function() { root.run(["omarchy-launch-floating-terminal-with-presentation", command]) }) }
 
   // Notification text can carry markup, and what a user calls a timer
-  // shouldn't become any. Titles are ours; bodies must not start with "-".
+  // shouldn't become any. Titles are ours; a body that starts with "-" would be
+  // taken for an option.
   function notify(glyph, title, body, sticky) {
-    var plain = String(body).slice(0, 300).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    var plain = String(body).slice(0, 300).replace(/^-.*/, "“$&”").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     run(["omarchy-notification-send", "--app-name", "Omabento", "-g", glyph, "-u", "normal"]
       .concat(sticky ? ["--sticky"] : []).concat([title, plain]))
   }
 
   // --- the omabento command ------------------------------------------------
   //
-  // An answer that starts with "error: " makes bin/omabento fail.
+  // An answer that starts with "error: " makes bin/omabento fail. Whatever runs
+  // as this user can call these, so none of them takes a command or keys to
+  // press, or deletes more than what lies on the shelf.
 
   ShellIpc {
     target: "omabento"
@@ -302,7 +327,7 @@ Item {
     }
 
     function act(id: string): string {
-      return root.perform(id, false) ? "ok" : "error: no such action, or its tool is switched off"
+      return Actions.isFixed(id) && root.perform(id, false) ? "ok" : "error: no such action, or its tool is switched off"
     }
 
     function actions(): string {
@@ -321,6 +346,7 @@ Item {
 
     function note(text: string): string {
       if (!root.notes) return "error: notes is switched off"
+      if (text.length > 100000) return "error: that is too long for a note"
       return root.notes.add(text) ? "ok" : "error: nothing to note"
     }
 

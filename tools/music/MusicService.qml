@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import "../../core/Config.js" as Config
+import "../../core/Files.js" as Files
 import "Model.js" as Model
 
 // What is playing, how far it is, how loud, and its words. Nothing here ticks
@@ -23,7 +24,7 @@ Item {
   readonly property string title: player ? Model.line(player.trackTitle) : ""
   readonly property string artist: player ? Model.line(player.trackArtist) : ""
   readonly property string album: player ? Model.line(player.trackAlbum) : ""
-  readonly property string cover: player ? Model.cover(player.trackArtUrl) : ""
+  readonly property string art: player ? Model.art(player.trackArtUrl) : ""
   readonly property string source: player ? Model.line(player.identity) : ""
   readonly property bool playing: !!player && player.isPlaying === true
   // In seconds; 0 when it has no end, or none that it tells.
@@ -79,12 +80,50 @@ Item {
   Timer { id: tick; onTriggered: root.follow() }
   onFollowingChanged: follow()
   onPlayerChanged: follow()
-  onWatchedChanged: follow()
+  onWatchedChanged: {
+    follow()
+    draw()
+  }
   onLyricsChanged: follow()
   Connections {
     target: root.player
     ignoreUnknownSignals: true
     function onPositionChanged() { root.follow() }
+  }
+
+  // --- its cover -----------------------------------------------------------
+
+  // Only the page shows it. libexec/picture.py makes it small enough and safe to
+  // draw: a player can name any file there is.
+  property string cover: ""
+  // What `cover` was made of.
+  property string drawn: ""
+  onArtChanged: draw()
+  function draw() {
+    if (art === "") cover = drawn = ""
+    if (!watched || art === drawn || painter.running) return
+    painter.about = art
+    painter.stdinEnabled = true
+    painter.running = true
+  }
+
+  Process {
+    id: painter
+    property string about: ""
+    command: root.service.program("picture.py", ["288"])
+    onStarted: {
+      write(JSON.stringify([about]))
+      stdinEnabled = false
+    }
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (painter.about !== root.art) return
+        root.cover = Files.parsePicture(text).picture
+        root.drawn = painter.about
+      }
+    }
+    // Another song by now.
+    onExited: if (root.art !== about) Qt.callLater(root.draw)
   }
 
   // --- lyrics --------------------------------------------------------------
@@ -115,8 +154,8 @@ Item {
     if (wanted === "" || wanted === held || finder.running) return
     var song = JSON.parse(wanted)
     finder.key = wanted
-    finder.command = ["python3", "-I", service.libexec + "/lyrics.py", "--title=" + song[0], "--artist=" + song[1],
-      "--album=" + song[2], "--length=" + song[3]]
+    finder.request = JSON.stringify({ title: song[0], artist: song[1], album: song[2], length: song[3] })
+    finder.stdinEnabled = true
     finder.running = true
   }
   function lookAgain() {
@@ -127,6 +166,12 @@ Item {
   Process {
     id: finder
     property string key: ""
+    property string request: ""
+    command: root.service.program("lyrics.py", [])
+    onStarted: {
+      write(request)
+      stdinEnabled = false
+    }
     stdout: StdioCollector {
       onStreamFinished: {
         if (finder.key !== root.wanted) return

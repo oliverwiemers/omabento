@@ -119,7 +119,11 @@ Item {
   Timer {
     id: exporter
     interval: 200
-    onTriggered: if (root.wanted !== "" && !root.taken && written.text !== root.wanted) written.write(root.wanted)
+    onTriggered: {
+      if (root.wanted === "" || root.taken || written.text === root.wanted) return
+      written.write(root.wanted)
+      root.service.run(["chmod", "600", "--", root.matches])
+    }
   }
 
   function look() { if (!asker.running) asker.running = true }

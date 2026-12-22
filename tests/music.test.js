@@ -20,10 +20,10 @@ test("the player that plays, unless another was picked", () => {
 })
 
 test("only pictures from this computer", () => {
-  assert.equal(Music.cover("file:///tmp/a.png"), "file:///tmp/a.png")
-  assert.equal(Music.cover("/tmp/a.png"), "file:///tmp/a.png")
-  for (const url of ["https://example.org/a.png", "file://server/a.png", "", null])
-    assert.equal(Music.cover(url), "", String(url))
+  for (const url of ["file:///tmp/a.png", "file://localhost/tmp/a.png", "/tmp/a.png", "data:image/png;base64,AA=="])
+    assert.equal(Music.art(url), url)
+  for (const url of ["https://example.org/a.png", "file://server/a.png", "data:text/html,x", "image://icon/x", "", null, "/" + "a".repeat(8e6)])
+    assert.equal(Music.art(url), "", String(url).slice(0, 40))
 })
 
 test("what is a song", () => {

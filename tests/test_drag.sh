@@ -46,6 +46,7 @@ shelf)
   # The icon opens the shelf on the way.
   point "$gives_two>$icon>$shelf"
   until_ok 30 state_is .items "[$one,$two]" || fail "dropped on the shelf, two files are on it"
+  [[ ! -x /usr/bin/magick ]] || until_ok 30 state_is .drawn 1 || fail "and the picture has a preview"
   picture two
   point "1150,455:$takes"
   until_ok 30 taken_is '.[1]' "$(jq -cn --argjson a "$one" --argjson b "$two" '$a + "\n" + $b')" || fail "all of them go at once"

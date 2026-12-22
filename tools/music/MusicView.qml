@@ -83,6 +83,7 @@ Column {
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(Style.space(144), Style.space(144))
+        cache: false
         source: root.active && root.music ? root.music.cover : ""
       }
     }

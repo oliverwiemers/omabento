@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Io
 import "../../core"
 import "../../core/Config.js" as Config
+import "../../core/Files.js" as Files
 import "Model.js" as Model
 
 // A place to put files, links and text down on the way from one window to
@@ -158,6 +159,59 @@ Item {
           root.put(Model.things(Model.lines(found.files), found.text))
         } catch (e) {}
       }
+    }
+  }
+
+  // --- previews ------------------------------------------------------------
+
+  // { path: { stamp, picture } }, made by libexec/picture.py and never here: what
+  // is called photo.png can be anything.
+  property var previews: ({})
+  readonly property var unseen: !shown ? [] : items.filter(function(item) {
+    var known = root.about[item.value]
+    var made = root.previews[item.value]
+    return item.kind === "file" && !!known && Files.hasPreview(item.value, known.size) && (!made || made.stamp !== root.stamp(known))
+  }).map(function(item) { return item.value })
+  function stamp(known) { return known.modified + ":" + known.size }
+  function preview(path) {
+    var made = previews[path]
+    return made ? made.picture : ""
+  }
+
+  onUnseenChanged: draw()
+  function draw() {
+    if (unseen.length === 0 || painter.running) return
+    painter.paths = unseen
+    painter.stamps = unseen.map(function(path) { return root.stamp(root.about[path]) })
+    painter.stdinEnabled = true
+    painter.running = true
+  }
+
+  Process {
+    id: painter
+    property var paths: []
+    property var stamps: []
+    property var made: ({})
+    command: root.service.program("picture.py", ["96"])
+    onStarted: {
+      made = ({})
+      write(JSON.stringify(paths))
+      stdinEnabled = false
+    }
+    stdout: SplitParser {
+      onRead: function(line) {
+        var found = Files.parsePicture(line)
+        if (found.of < painter.paths.length && found.of >= 0) painter.made[painter.paths[found.of]] = found.picture
+      }
+    }
+    // All at once, so that nothing is drawn sixty times. One that wasn't answered
+    // isn't asked for again either.
+    onExited: {
+      var next = ({})
+      root.items.forEach(function(item) { if (root.previews[item.value]) next[item.value] = root.previews[item.value] })
+      paths.forEach(function(path, index) { next[path] = { stamp: stamps[index], picture: made[path] || "" } })
+      root.previews = next
+      Qt.callLater(root.draw)
     }
   }
 
