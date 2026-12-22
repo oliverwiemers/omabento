@@ -3,6 +3,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import "../../core"
+import "../../core/Config.js" as Config
 import "Model.js" as Model
 
 // The snippets and the pasting of them. They live in a file of their own in
@@ -17,21 +18,23 @@ Item {
   readonly property bool broken: parsed.error
   readonly property string path: store.path
 
-  function save(id, name, text) {
+  function save(id, name, text, abbreviation) {
     if (broken || String(text).trim() === "") return false
-    store.write(Model.serialize(Model.put(list, id, name, text)))
+    store.write(Model.serialize(Model.put(list, id, name, text, abbreviation)))
     return true
   }
 
   function remove(id) { if (!broken) store.write(Model.serialize(Model.remove(list, id))) }
 
-  function formatDate(kind, format) {
+  // How the language writes a date, a time, or both.
+  function formatOf(kind) {
     var locale = Qt.locale(Commons.I18n.formatLocale)
-    var now = new Date()
-    if (format !== "") return locale.toString(now, format)
-    if (kind === "date") return locale.toString(now, locale.dateFormat(Locale.ShortFormat))
-    var time = locale.toString(now, locale.timeFormat(Locale.ShortFormat))
-    return kind === "time" ? time : locale.toString(now, locale.dateFormat(Locale.ShortFormat)) + " " + time
+    var date = locale.dateFormat(Locale.ShortFormat)
+    var time = locale.timeFormat(Locale.ShortFormat)
+    return kind === "date" ? date : kind === "time" ? time : date + " " + time
+  }
+  function formatDate(kind, format) {
+    return Qt.locale(Commons.I18n.formatLocale).toString(new Date(), format || formatOf(kind))
   }
 
   // Pastes into the window that has the keyboard, so the panel must be gone.
@@ -84,5 +87,57 @@ Item {
       stdinEnabled = false
     }
     onExited: stdinEnabled = true
+  }
+
+  // --- espanso -------------------------------------------------------------
+  //
+  // It types a snippet out where its abbreviation is written. Omabento only
+  // keeps a file of matches for it, and touches nothing else of its settings.
+
+  readonly property bool typing: Config.snippetsEspanso(service.config)
+  readonly property string espansoFolder: service.configDir.replace(/[^\/]*$/, "espanso")
+  readonly property string matches: espansoFolder + "/match/omabento.yml"
+  // Someone else's file of that name stays as it is.
+  readonly property bool taken: written.text !== "" && !Model.isOurs(written.text)
+  // { state: "missing", "stopped" or "running", layout, layoutSet }, or null
+  // before it was asked.
+  property var espanso: null
+
+  function setTyping(on) {
+    if (!service.setValue("snippets", "espanso", on)) return
+    if (on) look()
+    else retire()
+  }
+  // The tool goes, or the switch: nothing is typed out any more.
+  function retire() { if (written.text !== "" && !taken) service.run(["rm", "-f", "--", matches]) }
+
+  StoredFile { id: written; path: root.typing ? root.matches : "" }
+  readonly property string wanted: typing && !broken
+    ? Model.espansoFile(list, formatOf, String(Commons.I18n.formatLocale).replace("_", "-")) : ""
+  onWantedChanged: exporter.restart()
+  // Once the file there has been read, and the list has settled.
+  Timer {
+    id: exporter
+    interval: 200
+    onTriggered: if (root.wanted !== "" && !root.taken && written.text !== root.wanted) written.write(root.wanted)
+  }
+
+  function look() { if (!asker.running) asker.running = true }
+  function start() { if (!starter.running) starter.running = true }
+
+  Process {
+    id: asker
+    command: ["bash", root.service.libexec + "/espanso.sh", "status"]
+    stdout: StdioCollector {
+      onStreamFinished: { try { root.espanso = JSON.parse(text) } catch (e) {} }
+    }
+  }
+  Process {
+    id: starter
+    command: ["bash", root.service.libexec + "/espanso.sh", "start"]
+    onExited: function(code) {
+      if (code !== 0) root.service.notify("󰅍", "espanso", root.service.t("common.failed").arg("espanso start"), false)
+      root.look()
+    }
   }
 }

@@ -7,6 +7,7 @@ const load = require("./load.js")
 const root = path.join(__dirname, "..")
 const Registry = load("core/Registry.js")
 const Actions = load("core/Actions.js")
+const TapHold = load("tools/taphold/Model.js")
 const catalog = code => JSON.parse(fs.readFileSync(path.join(root, "i18n", `${code}.json`), "utf8"))
 const english = catalog("en")
 const languages = fs.readdirSync(path.join(root, "i18n")).map(file => file.replace(".json", ""))
@@ -32,6 +33,8 @@ const built = [
   ...Actions.ACTIONS.map(action => `action.${action.id}`),
   ...["274", "275", "276", "other"].map(button => `keys.button.${button}`),
   ...["unknown", "plain", "click"].map(error => `keys.error.${error}`),
+  ...TapHold.KEYS.concat(TapHold.TAPS.slice(1, -1)).map(key => `taphold.key.${key}`),
+  ...TapHold.HOLDS.slice(1).map(hold => `taphold.hold.${hold}`),
   "guard.twice", "guard.hold", "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local", "shelf.kind.link", "shelf.kind.text"
 ]
 

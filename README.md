@@ -4,13 +4,13 @@ A bento box of small tools behind one icon in the [Omarchy](https://omarchy.org)
 bar. Pick the compartments you want; the rest stays switched off and isn't
 loaded.
 
-![Omabento's box, a pomodoro, the shelf, notes, keys, cleaning up and the radial menu's page](preview.png)
+![Omabento's box, a pomodoro, music with its lyrics, the shelf, cleaning up and the radial menu's page](preview.png)
 
 | Tool | What it does |
 | --- | --- |
 | **Timer** | Countdown with a name (`10 Tea`, `1h30`, `4:30`), pomodoro and stopwatch. The time left shows in the bar, and a running clock survives a restart of the shell. |
 | **Notes** | Quick notes that save themselves, one Markdown file each. |
-| **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. Your clipboard is put back afterwards. |
+| **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. Your clipboard is put back afterwards. With [espanso](https://espanso.org), an abbreviation expands while you type. |
 | **Links** | Takes tracking parameters and redirects off web links: once, or on every link you copy. |
 | **Shelf** | Put files, links and text down on the way from one window to another. Drag them onto the bar icon and out again, one or all at once. |
 | **Downloads** | What is in your downloads folder and what is still on its way, with a count in the bar. Drag files straight out of the list. |
@@ -20,7 +20,9 @@ loaded.
 | **Uninstall** | Removes a program with the packages only it needed, and offers what it left in your home folder. |
 | **Audio** | Your speakers and microphones in the order you like them. The topmost one connected takes over, if you want. |
 | **Accessories** | Battery of mice, keyboards, headsets and controllers, with a warning when one runs low. Can turn Bluetooth off while the computer sleeps. |
+| **Music** | What is playing, in whichever player or browser tab, with its cover and how loud it is. Fetches the lyrics and follows them, if you want. The line being sung or the level can show in the bar. |
 | **Keys** | Gives mouse buttons and key combinations an action: a tool, a window, volume and media, a command, other keys. Press the one you want; Omabento says who has it already. |
+| **Tap and hold** | Makes one key two: Caps Lock as Esc when tapped and Ctrl when held, swapped modifiers, a Hyper key. For every keyboard, through [keyd](https://github.com/rvaiya/keyd). |
 | **Radial menu** | Up to eight actions in a ring around the pointer. Hold its key, point, let go, or click. |
 | **Windows** | Every window as a live picture, the last one first, like Alt+Tab elsewhere. Its page is the same as a list to search. |
 | **Close guard** | The key that closes windows has to be pressed twice or held, for the programs you pick or for all. |
@@ -29,13 +31,19 @@ loaded.
 Underneath are Omarchy's own clipboard history, screenshot, screen recording,
 text and QR capture, color picker, stay awake and night light.
 
+Whatever is under way shows beside the icon: a running clock, downloads, cleaning
+up, uninstalling, and music if you choose so. A click opens its tool; a right click
+pauses and resumes the clock or the music.
+
 It follows the Omarchy theme and language (English and German) and works on
 several monitors.
 
 ## Requirements
 
 Omarchy 4.6 or later with the Omarchy shell. Everything Omabento calls comes
-with Omarchy.
+with Omarchy, but for two programs that two of its features need: keyd for Tap and
+hold, espanso for expanding abbreviations. Their pages offer to install them, in a
+terminal where you see what comes.
 
 ## Install
 
@@ -65,13 +73,13 @@ Ending and deleting always take a second press.
 | Notes | Ctrl+N writes a new one |
 | Snippets | Ctrl+N new, Ctrl+E edit, Ctrl+S save |
 | Shelf | Ctrl+V puts what you copied on it, Ctrl+O keeps it on screen |
+| Music | Space plays and pauses, `N` and `P` change the song, Left and Right move by five seconds, Up and Down scroll the lyrics |
 | Audio | `+` and `-` move a device up and down |
 | Keys | Ctrl+N gives a key something to do |
+| Tap and hold | The arrow keys and Enter pick what to change, Delete puts it back |
 | Radial menu's page | `N` adds an action, `+` and `-` move one, Delete takes it out |
 | The ring itself | `1` to `8`, or the arrow keys and Enter |
 | Window switcher | The key that opened it, Tab or the arrow keys go on, Shift goes back, Delete closes a window, Escape leaves |
-
-A right click on the bar icon pauses and resumes a running clock.
 
 The radial menu and the window switcher have no key at first: choose one on their
 page. The Keys tool can also open the box, any tool or the shelf. None of this
@@ -107,13 +115,20 @@ omabento help
 | `~/.local/share/omabento/notes/` | Notes |
 | `~/.local/state/omabento/timer.json` | The running clock |
 | `~/.local/state/omabento/shelf.json` | What is on the shelf: where files are, not the files |
+| `~/.cache/omabento/lyrics/` | Lyrics fetched so far |
+| `~/.config/espanso/match/omabento.yml` | Snippets with an abbreviation, for espanso; only while that is on |
+| `/etc/keyd/omabento.conf` | The keys of Tap and hold; only once you applied some |
 
-All of them can be edited by hand; changes are picked up at once. A file that
+The first five can be edited by hand; changes are picked up at once. A file that
 can't be read is reported and left alone, never overwritten.
 
 ## Privacy and safety
 
-- Omabento makes no network requests.
+- Omabento goes online for one thing only, the lyrics, and not before you switch
+  them on. While the Music page is open or the bar shows the song, title, artist,
+  album and length of what plays go to [lrclib.net](https://lrclib.net), videos in
+  the browser included. Each song is asked for once and then kept. Covers are shown
+  only when they are on this computer.
 - It watches the clipboard only while "Clean every copied link" is on, and never
   reads what a password manager has marked as secret.
 - A snippet passes through the clipboard marked as sensitive, so it stays out of
@@ -132,17 +147,30 @@ can't be read is reported and left alone, never overwritten.
 - Keys and the close guard live in Hyprland while Omabento runs, not in your
   config. A key that Omarchy or you already use is only taken over when you say so,
   and works as before once you remove it here or switch the tool off.
+- keyd runs as root and espanso reads along on the keyboard; that is how they work.
+  Omabento installs and starts neither by itself. It gives each one file of its own,
+  leaves their other settings alone, and takes the file back when you switch espanso off
+  or remove the keys.
+- The level is measured only while music plays and the page or the bar shows it.
+  Nothing is recorded.
 - The window switcher's pictures stay in memory for as long as it is open.
 - The cleaning mode is a window over everything else. Should the shell ever stop,
   it is gone and keyboard and mouse are back.
-- Removing packages, old package files and system logs asks for your password.
-  Omabento installs nothing that runs as root.
+- Removing packages, old package files and system logs, and changing keys in Tap and
+  hold, asks for your password. No part of Omabento itself runs as root.
 
 ## Known limits
 
-- Snippets are picked from a list, not expanded while typing. Wayland doesn't let
-  a program read other windows' keys; [espanso](https://espanso.org) does that
-  with a service of its own.
+- Without espanso, snippets are picked from a list: Wayland doesn't let a program
+  read other windows' keys. espanso has to be told about any keyboard layout but the
+  American one; the Snippets page says which line it needs.
+- Tap and hold stays in effect when its tool is switched off or Omabento is gone,
+  until you remove it on its page. If `/etc/keyd` holds other settings already,
+  Omabento changes nothing there.
+- With keyd running, Hyprland sees one keyboard, keyd's. Settings for a single
+  keyboard no longer apply, and on some laptops the touchpad isn't switched off while
+  typing.
+- The level is a loudness, not a spectrum, and of everything the speakers play.
 - The close guard is for the key. A program's own close button or menu still closes
   at once.
 - The left and right mouse buttons can't be given away, and neither can a key you
@@ -159,12 +187,17 @@ can't be read is reported and left alone, never overwritten.
 
 ## Remove
 
+If you use Tap and hold or espanso, remove the keys and switch the abbreviations
+off on their pages first. Later, that means deleting `/etc/keyd/omabento.conf` and
+restarting keyd, and deleting `~/.config/espanso/match/omabento.yml`.
+
 ```bash
 omarchy plugin remove io.github.oliverwiemers.omabento
 rm ~/.local/bin/omabento
 ```
 
-Your notes and settings stay until you delete the folders above.
+Your notes and settings stay until you delete the folders above. keyd and espanso
+stay installed.
 
 ## Development
 
@@ -173,8 +206,8 @@ tests/run                     # every check, in parallel
 dev/look timer notes          # draw pages into ./look without touching the shell
 ```
 
-`dev/look` puts stand-ins in place of the clipboard, notifications and everything
-else that would reach your desktop. A tool is a folder in `tools/` and an entry in
+`dev/look` puts stand-ins in place of the clipboard, notifications, players, the
+lyrics server and everything else that would reach your desktop. A tool is a folder in `tools/` and an entry in
 `core/Registry.js`. Its logic lives in `Model.js`, without QML, so it can be
 tested with Node.
 

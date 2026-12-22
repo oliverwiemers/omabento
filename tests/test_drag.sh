@@ -57,7 +57,7 @@ panel)
   point click
   until_ok 30 state_is .page '"home"' || fail "a click on the icon opens the box"
   sleep 0.4
-  point "$(state | jq .icon),210"
+  point "$(state | jq .icon),190"
   point click
   until_ok 30 state_is .page '"shelf"' || fail "a click opens the shelf's page"
   sleep 0.4

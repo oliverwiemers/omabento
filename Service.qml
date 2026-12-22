@@ -81,7 +81,12 @@ Item {
   }
 
   function toolEnabled(id) { return Config.toolEnabled(config, id) }
-  function setTool(id, on) { return setValue("tools", id, on) }
+  function setTool(id, on) {
+    // What it left with other programs goes with it.
+    var item = toolServices[id]
+    if (!on && !configBroken && item && typeof item.retire === "function") item.retire()
+    return setValue("tools", id, on)
+  }
   readonly property var enabledTools: Registry.TOOLS.filter(function(tool) { return root.toolEnabled(tool.id) })
 
   // --- the tools' background halves ----------------------------------------
@@ -97,6 +102,7 @@ Item {
   readonly property var uninstall: toolServices.uninstall || null
   readonly property var audio: toolServices.audio || null
   readonly property var devices: toolServices.devices || null
+  readonly property var music: toolServices.music || null
   readonly property var keys: toolServices.keys || null
   readonly property var radial: toolServices.radial || null
   readonly property var switcher: toolServices.switcher || null
@@ -128,6 +134,20 @@ Item {
       onItemChanged: root.registerTool(modelData.id, item)
     }
   }
+
+  // --- what is going on, for the bar ---------------------------------------
+
+  // Each of these changes only when it begins and ends, so what the bar shows
+  // for it stays put while its numbers move.
+  readonly property bool timing: !!timer && timer.active
+  readonly property bool loading: !!downloads && downloads.running.length > 0
+  readonly property bool cleaning: !!cleanup && cleanup.working
+  readonly property bool uninstalling: !!uninstall && uninstall.working
+  readonly property bool sounding: !!music && music.inBar
+
+  // The tools with something under way.
+  readonly property var activities: [["music", sounding], ["cleanup", cleaning], ["uninstall", uninstalling], ["downloads", loading], ["timer", timing]]
+    .filter(function(entry) { return entry[1] }).map(function(entry) { return entry[0] })
 
   // What Hyprland does for the keys and the close guard.
   readonly property Compositor compositor: Compositor { service: root }
@@ -238,6 +258,10 @@ Item {
       if (next) next()
     }
   }
+
+  // In Omarchy's own terminal window, where the user sees what comes and
+  // confirms it. The command is ours, never put together.
+  function install(command) { closeThen(function() { root.run(["omarchy-launch-floating-terminal-with-presentation", command]) }) }
 
   // Notification text can carry markup, and what a user calls a timer
   // shouldn't become any. Titles are ours; bodies must not start with "-".

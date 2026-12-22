@@ -91,3 +91,56 @@ test("who can reach a port, and where a browser finds it", () => {
   assert.equal(Ports.url(row(["[fd7a::1]%ts0"])), "http://[fd7a::1]:80")
   assert.equal(Ports.url(row(["*"], "udp")), "")
 })
+
+test("abbreviations", () => {
+  let list = Snippets.put([], "", "Mail", "me@example.org", " :me ")
+  list = Snippets.put(list, "", "Short", "x", "a")
+  list = Snippets.put(list, "", "Spaced", "x", "a b")
+  assert.deepEqual(list.map(entry => entry.abbreviation), [":me", undefined, undefined])
+  assert.deepEqual(Snippets.parse(Snippets.serialize(list)).snippets, list)
+  assert.equal(Snippets.abbreviated(list, ":me", "").name, "Mail")
+  assert.equal(Snippets.abbreviated(list, ":me", list[0].id), null)
+  assert.equal(Snippets.abbreviated(list, "", ""), null)
+  assert.equal("abbreviation" in Snippets.put(list, list[0].id, "Mail", "me", "")[0], false)
+})
+
+test("date formats for espanso", () => {
+  for (const [qt, strftime] of [
+    ["dd.MM.yy", "%d.%m.%y"], ["M/d/yy h:mm AP", "%-m/%-d/%y %-I:%M %p"], ["yyyy-MM-ddTHH:mm:ss.zzz", "%Y-%m-%dT%H:%M:%S.%3f"],
+    ["dddd, d. MMMM", "%A, %-d. %B"], ["hh 'Uhr' ''", "%H Uhr '"], ["'o''clock' 100%", "o'clock 100%%"], ["h a", "%-I %P"]
+  ]) assert.equal(Snippets.strftime(qt), strftime, qt)
+})
+
+test("the file for espanso", () => {
+  const formatOf = kind => ({ date: "dd.MM.yy", time: "HH:mm", datetime: "dd.MM.yy HH:mm" })[kind]
+  const of = list => Snippets.espansoFile(list, formatOf, "de-DE")
+  assert.equal(of([{ name: "a", text: "b" }]), `${Snippets.ESPANSO_HEAD}\nmatches: []\n`)
+  const text = of([
+    { name: 'Say "hi"', text: "Hi {clipboard}, {date} {date} {time:HH}\n{{ x }} {date:} ${y}", abbreviation: ":hi" },
+    { name: "again", text: "z", abbreviation: ":hi" }, { name: "Plain", text: "# - a: b\u0085\ud83d\ude00\ud83d", abbreviation: ":p" }
+  ])
+  assert.equal(text, String.raw`# Written by Omabento from its snippets. Changes made here are lost.
+matches:
+  - trigger: ":hi"
+    label: "Say \"hi\""
+    replace: "Hi {{part1}}, {{part2}} {{part2}} {{part3}}\n\\{\\{ x \\}\\} {date:} ${"$"}{y}"
+    vars:
+      - name: part1
+        type: clipboard
+      - name: part2
+        type: date
+        params:
+          format: "%d.%m.%y"
+          locale: "de-DE"
+      - name: part3
+        type: date
+        params:
+          format: "%H"
+          locale: "de-DE"
+  - trigger: ":p"
+    label: "Plain"
+    replace: "# - a: b\u0085😀${"\ufffd"}"
+`)
+  assert.equal(Snippets.isOurs(text), true)
+  assert.equal(Snippets.isOurs("matches:\n"), false)
+})

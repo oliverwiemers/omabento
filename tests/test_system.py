@@ -225,5 +225,78 @@ class Command(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
 
 
+class Keyd(Home):
+    def setUp(self):
+        super().setUp()
+        self.etc = self.home / "etc"
+        self.etc.mkdir()
+        self.root = []
+
+        def run(command, **_):
+            """keyd and the service as they answer; what would run as root, noted."""
+            if command[0] == "pkexec":
+                self.root.append(command[1:])
+            return subprocess.CompletedProcess(command, 1 if command[:2] == ["keyd", "check"] and self.wrong else 0, "", "line 3: no\n" if self.wrong else "")
+
+        self.wrong = False
+        for patch in (mock.patch.object(system, "KEYD", str(self.etc)), mock.patch.object(system, "run", run),
+                      mock.patch.object(system.shutil, "which", lambda name: "/usr/bin/" + name if name == "keyd" else None)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_lines(self):
+        for given, expected in [
+            ("capslock:esc:control", "capslock = overload(control, esc)"), ("capslock:same:hyper", "capslock = overload(hyper, capslock)"),
+            ("capslock:none:same", "capslock = noop"), ("capslock:esc:same", "capslock = esc"), ("capslock:none:meta", "capslock = layer(meta)"),
+            ("space:same:shift", "space = overloadt2(shift, space, 200)"), ("leftalt:same:meta", "leftalt = layer(meta)"),
+            ("rightalt:esc:same", "rightalt = overload(altgr, esc)"), ("leftshift:none:shift", None), ("esc:esc:same", None), ("tab:same:same", None),
+        ]:
+            self.assertEqual(system.keyd_line(*system.rule(given)), expected, given)
+
+    def test_only_known_words(self):
+        for given in ("capslock", "capslock:esc", "x:esc:control", "capslock:rm:control", "capslock:esc:layer", "space:esc:same",
+                      "capslock:esc:control\ninclude /etc/passwd", "capslock:esc:control:x"):
+            with self.assertRaises(ValueError, msg=given):
+                system.keyd_apply([given])
+        with self.assertRaises(ValueError):
+            system.keyd_apply(["tab:esc:same", "tab:enter:same"])
+        self.assertEqual(self.root, [])
+
+    def test_writes_and_reads_back(self):
+        self.assertEqual(system.keyd_state(), {"installed": True, "running": True, "others": [], "rules": []})
+        self.assertEqual(system.keyd_apply([]), {"result": "ok"})
+        self.assertEqual(self.root, [])
+        self.assertEqual(system.keyd_apply(["capslock:esc:control", "tab:same:same"]), {"result": "ok"})
+        (command,) = self.root
+        self.assertEqual(command[:2] + command[3:4], ["/usr/bin/bash", "-c", "omabento"])
+        self.assertEqual(command[2], system.KEYD_WRITE)
+        text = command[4]
+        # What would run as root does what it says, short of the service.
+        script = command[2].replace("/etc/keyd", str(self.etc)).replace("systemctl", "true ")
+        subprocess.run([command[0], "-c", script, "omabento", text], check=True)
+        self.assertEqual((self.etc / "omabento.conf").read_text(), text)
+        self.assertEqual(os.listdir(self.etc), ["omabento.conf"])
+        self.assertEqual(system.keyd_state()["rules"], [["capslock", "esc", "control"]])
+        system.keyd_apply([])
+        self.assertEqual(self.root[1], ["/usr/bin/bash", "-c", system.KEYD_REMOVE])
+        subprocess.run([command[0], "-c", system.KEYD_REMOVE.replace("/etc/keyd", str(self.etc)).replace("systemctl", "true ")], check=True)
+        self.assertEqual(os.listdir(self.etc), [])
+
+    def test_leaves_others_alone(self):
+        fill(self.etc / "default.conf")
+        fill(self.etc / "notes.txt")
+        self.assertEqual(system.keyd_state()["others"], [str(self.etc / "default.conf")])
+        self.assertEqual(system.keyd_apply(["capslock:esc:control"])["result"], "failed")
+        (self.etc / "default.conf").rename(self.etc / "omabento.conf")
+        self.assertEqual(system.keyd_state()["others"], [str(self.etc / "omabento.conf")])
+        self.assertEqual(system.keyd_apply([])["result"], "failed")
+        self.assertEqual(self.root, [])
+
+    def test_what_keyd_refuses(self):
+        self.wrong = True
+        self.assertEqual(system.keyd_apply(["capslock:esc:control"]), {"result": "failed", "message": "line 3: no"})
+        self.assertEqual(self.root, [])
+
+
 if __name__ == "__main__":
     unittest.main()

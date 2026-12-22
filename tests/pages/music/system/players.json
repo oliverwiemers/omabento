@@ -1,0 +1,4 @@
+[ {"name": "one", "identity": "Player One", "title": "First Light", "artist": "The Test Tones", "album": "Fixtures", "length": 200, "position": 10,
+   "next": {"title": "Second Thoughts", "length": 180}},
+  {"name": "two", "identity": "Player Two", "status": "Paused", "title": "A stream", "position": 3},
+  {"name": "playerctld", "identity": "playerctl", "title": "First Light", "artist": "The Test Tones", "length": 200, "position": 10} ]

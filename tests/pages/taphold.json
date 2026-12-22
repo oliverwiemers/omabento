@@ -1,0 +1,12 @@
+[
+  {"page": "taphold", "wait": 500, "shoot": false},
+  {"do": "return [view.usable, view.changed, view.draft, view.status]", "expect": [true, false, {"capslock": {"tap": "esc", "hold": "control"}}, "In effect"], "shoot": false},
+  {"keys": "<Down><Right><Return>", "shoot": false},
+  {"keys": "hyp<Return>", "do": "return [view.choosing, view.draft, view.changed, view.unfinished]", "expect": ["", {"capslock": {"tap": "esc", "hold": "hyper"}}, true, true], "shoot": false},
+  {"keys": "<Left><Delete>", "do": "return view.draft", "expect": {"capslock": {"tap": "same", "hold": "hyper"}}, "shoot": false},
+  {"keys": "<Down><Down><Down><Return>", "do": "return [view.key, view.choosing]", "expect": ["space", ""], "shoot": false},
+  {"keys": "<Right><Return>", "do": "return [view.key, view.choosing]", "expect": ["space", "hold"], "shoot": false},
+  {"keys": "<Escape>", "do": "return [hub.page, view.choosing]", "expect": ["taphold", ""], "shoot": false},
+  {"do": "view.apply(view.draft)", "wait": 900, "shoot": false},
+  {"do": "return [view.last.result, view.changed, view.keyd.rules]", "expect": ["denied", true, {"capslock": {"tap": "esc", "hold": "control"}}], "shoot": false}
+]

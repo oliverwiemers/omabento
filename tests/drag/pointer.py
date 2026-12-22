@@ -1,7 +1,8 @@
 """A mouse for a wlroots compositor's seat, over the Wayland protocol itself.
 
-Takes steps on standard input, "x,y" to go there, "click" and "x,y:x,y" to
-drag, with more stops as "x,y>x,y>x,y", and prints each when it is done. Positions are on a 1280x720 screen.
+Takes steps on standard input, "x,y" to go there, "click", "right" for
+the other button, and "x,y:x,y" to drag, with more stops as "x,y>x,y>x,y", and
+prints each when it is done. Positions are on a 1280x720 screen.
 """
 import os, socket, struct, sys, time
 W, H = 1280, 720
@@ -26,9 +27,9 @@ def frame(): send(5, 4); time.sleep(.015)
 def to(x, y):
     global clock; clock += 30
     send(5, 1, struct.pack("<IIIII", clock, x, y, W, H)); frame()
-def button(down):
+def button(down, which=0x110):
     global clock; clock += 30
-    send(5, 2, struct.pack("<III", clock, 0x110, down)); frame()
+    send(5, 2, struct.pack("<III", clock, which, down)); frame()
 def point(text): return tuple(map(int, text.split(",")))
 def glide(a, b, steps=20):
     for i in range(1, steps + 1): to(a[0] + (b[0] - a[0]) * i // steps, a[1] + (b[1] - a[1]) * i // steps)
@@ -42,4 +43,5 @@ for line in sys.stdin:
         button(0); time.sleep(.25)
     elif stops: to(*stops[0])
     elif step == "click": button(1); button(0); time.sleep(.1)
+    elif step == "right": button(1, 0x111); button(0, 0x111); time.sleep(.1)
     print("done", step, flush=True)

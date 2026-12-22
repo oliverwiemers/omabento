@@ -3,33 +3,37 @@ import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "ui"
 
-// The icon in one monitor's bar, and the panel it opens. A running timer
-// counts beside the icon, and so do downloads. What is dropped on it goes on
-// the shelf.
+// The icon in one monitor's bar, and the panel it opens. Beside it is what is
+// under way: a timer, downloads, music. What is dropped on them goes on the
+// shelf.
 Panel {
   id: root
   moduleName: "io.github.oliverwiemers.omabento"
   ipcTarget: ""
 
   readonly property var service: bar && bar.shell ? bar.shell.serviceFor(moduleName) : null
-  readonly property var timer: service ? service.timer : null
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property var shelf: service ? service.shelf : null
-  readonly property int loading: service && service.downloads ? service.downloads.running.length : 0
-  readonly property bool timing: !!timer && timer.active
   readonly property string page: panel.loadedContent ? panel.loadedContent.page : ""
 
-  // Shown while there is no service to ask, as in omarchy agent look plugin.
-  property string readout: [timing ? timer.readout : "", loading > 0 ? "󰇚 " + Commons.I18n.formatNumber(loading, 0) : ""]
-    .filter(function(part) { return part !== "" }).join("  ")
-
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  implicitWidth: content.implicitWidth
+  implicitHeight: content.implicitHeight
 
   function show(page) {
     var hub = panel.ensureContent()
     if (hub) hub.show(page)
+  }
+
+  // A tool's page, or away with it when it is open.
+  function showTool(id) {
+    if (opened && page === id) close()
+    else if (opened) show(id)
+    else {
+      service.requestedPage = id
+      open()
+    }
   }
 
   onOpenedChanged: {
@@ -47,17 +51,29 @@ Panel {
 
   Component.onDestruction: if (service && service.openWidget === root) service.openWidget = null
 
-  BarIconButton {
-    id: button
+  Grid {
+    id: content
     anchors.fill: parent
-    bar: root.bar
-    text: "󱒉"
-    labelText: root.vertical ? "" : root.readout
-    dimmed: root.timing && !root.timer.running && root.loading === 0
-    tooltipText: !root.service ? "Omabento" : root.timing ? root.timer.summary + "\n" + root.service.t("bar.rightClick") : "Omabento"
-    onPressed: function(mouseButton) {
-      if (mouseButton === Qt.RightButton && root.timing) root.timer.toggle()
-      else root.toggle()
+    columns: root.vertical ? 1 : 10
+
+    Repeater {
+      model: root.service ? root.service.activities : []
+
+      BarSegment {
+        required property string modelData
+        activity: modelData
+        service: root.service
+        bar: root.bar
+        onOpened: root.showTool(modelData)
+      }
+    }
+
+    BarIconButton {
+      id: button
+      bar: root.bar
+      text: "󱒉"
+      tooltipText: "Omabento"
+      onPressed: root.toggle()
     }
   }
 

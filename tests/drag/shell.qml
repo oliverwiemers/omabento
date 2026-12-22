@@ -39,6 +39,16 @@ ShellRoot {
     }
   }
 
+  // Where the middle of each thing beside the icon is.
+  function segments(item, found) {
+    for (var i = 0; i < item.children.length; i++) {
+      var child = item.children[i]
+      if (child.activity !== undefined) found[child.activity] = Math.round(child.mapToItem(null, child.width / 2, 0).x)
+      else segments(child, found)
+    }
+    return found
+  }
+
   // Where things are, for the pointer.
   Timer {
     interval: 100
@@ -47,10 +57,11 @@ ShellRoot {
     property string last: ""
     onTriggered: {
       var hub = widget.show ? widget.page : ""
-      var line = JSON.stringify({ icon: Math.round(widget.x + widget.width / 2), page: hub, shelf: !!service.shelf && service.shelf.shown,
+      var line = JSON.stringify({ icon: Math.round(widget.x + widget.width - 15), page: hub, open: widget.opened, segments: segments(widget, {}), shelf: !!service.shelf && service.shelf.shown,
                                   items: service.shelf ? service.shelf.items.map(function(item) { return item.value }) : null,
                                   radial: !!service.radial && service.radial.shown, aim: service.radial ? service.radial.aim : -1,
                                   switcher: !!service.switcher && service.switcher.shown, index: service.switcher ? service.switcher.index : -1,
+                                  timing: !!service.timer && service.timer.running, words: service.music ? service.music.words : "",
                                   wipe: !!service.wipe && service.wipe.running })
       if (line !== last) console.log("STATE " + line)
       last = line

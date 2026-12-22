@@ -1,0 +1,7 @@
+#!/bin/bash
+# espanso, as far as Omabento talks to it.
+case $* in
+status) [[ -e $LOOK_WORK/espanso-runs ]] ;;
+start) touch "$LOOK_WORK/espanso-runs"; echo "espanso $*" >>"$LOOK_WORK/calls" ;;
+*) echo "espanso $*" >>"$LOOK_WORK/calls" ;;
+esac

@@ -15,6 +15,8 @@ Column {
 
   readonly property var tools: service ? service.enabledTools : []
   readonly property var sections: [{ count: tools.length, columns: 3 }, { count: Registry.SHORTCUTS.length, columns: 4 }]
+  // So many that they move closer together.
+  readonly property bool full: tools.length > 18
   property int cursor: 0
   // The cursor shows once the keyboard or the pointer has moved it.
   property bool cursorShown: false
@@ -62,6 +64,7 @@ Column {
       return hub.tn("shelf.count", service.shelf.items.length).arg(hub.number(service.shelf.items.length))
     if (id === "downloads" && service.downloads && service.downloads.running.length > 0)
       return hub.tn("downloads.running", service.downloads.running.length).arg(hub.number(service.downloads.running.length))
+    if ((id === "cleanup" && service.cleaning) || (id === "uninstall" && service.uninstalling)) return hub.t(id + ".working")
     if (id === "links" && service.links && service.links.auto) return hub.t("links.autoShort")
     return ""
   }
@@ -85,7 +88,7 @@ Column {
         readonly property string status: root.toolStatus(modelData.id)
 
         width: Math.floor((toolGrid.width - toolGrid.spacing * 2) / 3)
-        height: Style.space(root.tools.length > 12 ? 62 : 76)
+        height: Style.space(root.full ? 56 : root.tools.length > 12 ? 62 : 76)
         bordered: true
         foreground: root.hub.fg
         hasCursor: root.cursorShown && root.cursor === index
@@ -93,7 +96,7 @@ Column {
         Column {
           anchors.centerIn: parent
           width: parent.width - Style.space(12)
-          spacing: Style.space(5)
+          spacing: Style.space(root.full ? 1 : 5)
 
           PlainLabel {
             hub: root.hub

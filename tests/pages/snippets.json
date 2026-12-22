@@ -9,5 +9,16 @@
   {"keys": "<Escape>", "do": "return view.editing", "expect": false, "shoot": false},
   {"keys": "<Delete><Right><Return>", "do": "return service.snippets.list.length", "expect": 2, "shoot": false},
   {"keys": "<Delete><Return>", "shoot": false},
-  {"do": "return service.snippets.list.map(n=>n.name)", "expect": ["Mail"], "shoot": false}
+  {"do": "return service.snippets.list.map(n=>n.name)", "expect": ["Mail"], "shoot": false},
+  {"do": "service.snippets.setTyping(true)", "wait": 700, "shoot": false},
+  {"do": "return [service.snippets.typing, service.snippets.espanso, service.snippets.taken]", "expect": [true, {"state": "stopped", "layout": "de", "layoutSet": false}, false], "shoot": false},
+  {"keys": "<Escape><Ctrl+e><Tab>a b", "do": "view.save(); return view.editing", "expect": true, "shoot": false},
+  {"keys": "<Ctrl+a>:me<Ctrl+s>", "do": "return [view.editing, service.snippets.list[0].abbreviation]", "expect": [false, ":me"], "wait": 500, "shoot": false},
+  {"keys": "<Ctrl+n>Datum<Return>:me<Tab>Am {date:d. MMMM} {{x}}", "do": "view.save(); return view.editing", "expect": true, "shoot": false},
+  {"keys": "<Backtab><Ctrl+a>:dat<Ctrl+s>", "do": "return view.editing", "expect": false, "wait": 600, "shoot": false},
+  {"do": "service.run(['sh','-c','sed s/^/match:/ \"$1\" >>\"$LOOK_WORK/calls\"','sh',service.snippets.matches])", "wait": 300, "shoot": false},
+  {"do": "service.snippets.start()", "wait": 900, "shoot": false},
+  {"do": "return service.snippets.espanso.state", "expect": "running", "shoot": false},
+  {"do": "service.setTool('snippets', false)", "wait": 300, "shoot": false},
+  {"do": "service.run(['sh','-c','ls \"$1\" | wc -l >>\"$LOOK_WORK/calls\"','sh',service.configDir + '/../espanso/match'])", "wait": 300, "shoot": false}
 ]

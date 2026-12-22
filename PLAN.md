@@ -1,6 +1,6 @@
 # Omabento – Plan
 
-Stand: 2026-12-22 · Status: Phase 0 bis 3 umgesetzt (Version 0.3.0), Phase 4
+Stand: 2026-12-22 · Status: Phase 0 bis 4 umgesetzt (Version 0.4.0), Phase 5
 ist die nächste. Bedienung und Aufbau stehen in der `README.md`.
 
 ## 1. Ziel
@@ -192,9 +192,9 @@ Zubehör-Akkuwarnung, Bluetooth im Ruhezustand, Audio-Geräte-Reihenfolge.
 **Phase 3 – Eingabe und Fenster** (fertig, Ergebnisse in Abschnitt 7c)
 Maustasten belegen, Schließ-Schutz, Putzmodus, Radialmenü, Fensterwechsler.
 
-**Phase 4 – Optional**
+**Phase 4 – Optional** (fertig, siehe 7d)
 Anbindung von keyd und espanso, Leisten-Widget für laufende Vorgänge,
-Liedtexte und Pegelanzeige, Dock-Vorschau als Pull-Request an Omarchy.
+Liedtexte und Pegelanzeige. Die Dock-Vorschau entfällt.
 
 **Phase 5 – Veröffentlichung**
 README mit Bildern, Installation über `omarchy plugin add`, Paket für die CLI,
@@ -277,6 +277,35 @@ Gelernt in Phase 1:
 - Geprüft in der echten Sitzung mit Tasten, die es auf keiner Tastatur gibt.
   Automatisch prüfen es `tests/test_hyprland.lua` (nachgestelltes Hyprland) und
   `tests/test_overlays.sh` (sway).
+
+## 7d. Entscheidungen und Ergebnisse aus Phase 4
+
+- **Dock-Vorschau:** entfällt. In omacom/omarchy gibt es dafür schon den offenen
+  Pull-Request #18712.
+- **Laufende Vorgänge:** kein zweites Widget (ein Plugin hat genau eines), sondern
+  Abschnitte neben dem Symbol. Jeder öffnet sein Werkzeug, die rechte Maustaste
+  hält Uhr oder Musik an. Der Titel hat eine feste Breite, sonst rückten bei jeder
+  Liedzeile alle Nachbarn.
+- **Musik:** Player über MPRIS. Ein Player nennt seine Position nur auf Anfrage;
+  gefragt wird, wenn die nächste Zeile fällig ist. Der Pegel ist der Spitzenwert der
+  Ausgabe über die Zeit, kein Spektrum: Mehr gibt Quickshell nicht her.
+- **Liedtexte:** `libexec/lyrics.py` ist das einzige Stück, das ins Netz geht, nur zu
+  lrclib.net und ab Werk aus. Es fragt nur nach Liedern (mit Interpret, 30 Sekunden
+  bis 20 Minuten), folgt keiner Umleitung und merkt sich die Antwort. Der User-Agent
+  ist neutral; zur Veröffentlichung kann dort Name und Adresse des Projekts stehen,
+  worum LRCLIB bittet.
+- **espanso:** Omabento schreibt nur eine eigene Datei mit Treffern. Platzhalter
+  werden zu espansos Variablen, Qt-Datumsformate zu denen von strftime. espanso
+  kennt unter Wayland die Tastaturbelegung nicht; die Seite nennt die fehlende Zeile,
+  trägt sie aber nicht ein.
+- **keyd:** nur, was darüber hinausgeht, was schon als Pull-Request bei Omarchy liegt:
+  Tippen und Halten sowie Tauschen einzelner Tasten. Aus der Oberfläche kommen nur
+  Wörter aus einer festen Liste zum Schritt mit Passwort. Liegt in `/etc/keyd` schon
+  eine Konfiguration, ändert Omabento nichts. Entprellen kann keyd nicht.
+- Geprüft: jede mögliche Kombination mit `keyd check` und das Verhalten mit keyds
+  eigenem Testprogramm ohne Geräte, die espanso-Datei mit einem YAML-Leser. **Nicht
+  geprüft** sind beide Dienste im Betrieb: Sie sind auf diesem Rechner nicht
+  installiert.
 
 ## 8. Risiken
 

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "radio",
+    "identity": "Player",
+    "title": "Everything in Its Compartment",
+    "artist": "The Bento Boys",
+    "album": "Side Dishes",
+    "length": 214,
+    "position": 62,
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAA3lBMVEXoqHzkqH3hqH7dqX7aqX/WqYDTqYHPqoLIqoPEqoTBq4W9q4a6q4e2q4i6r4zMw6Tk28L279r99uOzrIi1rovY0LWvrIm6tpaorIu3tparr46krIzQ0behrY2msZGdrY27xKjg4M95k4ZBaV+arY7a3MWWrY/z79uTrpCMrpLV3MaIrpKtxayFr5OLspeBr5S+0rt9r5WCsZh6r5aMuaB2r5dzsJeJuaF3spq3071vsJh3tJycxrDK3cjv79xosJplsZthsZxdsZxasZ1Wsp5Tsp9PsqBIs6FFs6JBs6PF20guAAABSUlEQVRIx5XR51LCQBQF4GPHRllBBBEhiBQREZFe7Oj7v5Apm0zObv7cb4bsTc65QwOkdoSwK4Q9IewL4UAIh0I4EgoXUp5wiB5FYfDyrkgJ4VgIJ0I4FcKZEM4TpDPZnMplM+mEDBeWfEGFCnkrxaWpqOKKZowrlzeEZ0mxUiyLFmLKylTmAq5ZxVqocAE3pKpsVWrgltR0qe40nLqea9TAHWnqfsOjN5rUwD1pBR3HX3CCmxY10Cb6UzQC+o4a6Lja7Y6W+A5ewyv5LXRIN+E7dKmBB9JL+JV61MAj6Sf8D31q4IkNrP6AC3hmQ2thyAW8GEZGf2TkeHWNfXqYUH8yjgQ5xpbpLKrPplaKeci9CcfFcrVW69VyMY/ROeZsE12ig3NshPAmhHchfAjhUwhfQvgWwo+Qv7AN5q05u4f1DFsh/ArhT+gfBCkyT635frwAAAAASUVORK5CYII="
+  }
+]

@@ -18,8 +18,10 @@
 #
 # $OMABENTO_FIXTURES is a folder whose config/, data/, state/, cache/ and
 # downloads/ the pages start from. system/<command>.json in it is what
-# libexec/system.py answers instead of looking at this computer, and
-# system/clients.json and binds.json what Hyprland does. preview.png is made of
+# libexec/system.py answers instead of looking at this computer, lyrics.json
+# what lyrics.py does, clients.json and binds.json what Hyprland does, and
+# players.json what is playing; see dev/player.py. Programs in bin/ come before
+# the real ones. preview.png is made of
 #   OMABENTO_FIXTURES=dev/fixtures dev/look --language en --script dev/preview.json
 
 set -uo pipefail
@@ -34,11 +36,11 @@ while (($#)); do
   --out) out=$2; shift 2 ;;
   --language) language=$2; shift 2 ;;
   --script) script=$2; shift 2 ;;
-  -*) sed -n '3,26s/^# \?//p' "$0" >&2; exit 2 ;;
+  -*) sed -n '3,28s/^# \?//p' "$0" >&2; exit 2 ;;
   *) pages+=("$1"); shift ;;
   esac
 done
-((${#pages[@]})) || pages=(home settings timer notes snippets links shelf downloads processes ports cleanup uninstall audio devices keys radial switcher guard wipe)
+((${#pages[@]})) || pages=(home settings timer notes snippets links shelf downloads processes ports cleanup uninstall audio devices music keys taphold radial switcher guard wipe)
 mkdir -p "$out"
 out=$(realpath "$out")
 
@@ -87,6 +89,7 @@ exec cat "$data"
 SH
 stand_in hyprctl <<'SH'
 case "$*" in
+"getoption input:kb_layout -j") echo '{"str": "de"}'; exit ;;
 "-j clients" | "-j binds") cat "$LOOK_WORK/home/system/$2.json" 2>/dev/null || echo "[]"; exit ;;
 "repl "* | "eval "*)
   echo "hyprctl $*" >>"$LOOK_WORK/calls"
@@ -100,8 +103,13 @@ SH
 stand_in gio <<<'echo "gio $*" >>"$LOOK_WORK/calls"; [[ $(realpath -ms -- "${@: -1}") != "$LOOK_WORK"/home/* ]] || rm -rf -- "${@: -1}"'
 stand_in python3 <<'SH'
 answer=$LOOK_WORK/home/system/${3:-}.json
+if [[ ${2:-} == */lyrics.py ]]; then
+  echo "lyrics $(shift 2; echo "$*")" >>"$LOOK_WORK/calls"
+  cat "$LOOK_WORK/home/system/lyrics.json" 2>/dev/null
+  exit
+fi
 [[ ${2:-} == */system.py ]] || exec /usr/bin/python3 "$@"
-case ${3:-} in clean | uninstall) echo "system $(shift 2; echo "$*")" >>"$LOOK_WORK/calls" ;; esac
+case ${3:-} in clean | uninstall | keyd-apply) echo "system $(shift 2; echo "$*")" >>"$LOOK_WORK/calls" ;; esac
 if [[ -f $answer ]]; then cat "$answer"; else exec /usr/bin/python3 "$@"; fi
 SH
 stand_in xdg-user-dir <<<'echo "$LOOK_WORK/home/downloads"'
@@ -112,7 +120,23 @@ done
 for name in $(grep -ohE '\b(omarchy(-[a-z]+)+|hyprpicker|pkill|pw-play)\b' -r "$here" --include='*.js' --include='*.qml' | sort -u); do
   stand_in "$name" <<<"echo \"$name \$*\" >>\"\$LOOK_WORK/calls\""
 done
-export LOOK_WORK=$work PATH=$work/bin:$PATH WAYLAND_DISPLAY=none DISPLAY="" HYPRLAND_INSTANCE_SIGNATURE="" PIPEWIRE_REMOTE=none
+# A bus of its own, or the music that is really on would be on the page.
+cat >"$work/bus.conf" <<XML
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type><listen>unix:path=$work/bus</listen><auth>EXTERNAL</auth>
+  <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy>
+</busconfig>
+XML
+dbus-daemon --config-file="$work/bus.conf" --nofork >/dev/null 2>&1 &
+trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$work/bus
+for ((i = 0; i < 40; i++)); do [[ -S $work/bus ]] && break; sleep 0.05; done
+if [[ -f $work/home/system/players.json ]]; then
+  /usr/bin/python3 "$here/dev/player.py" "$work/home/system/players.json" "$work/calls" &
+fi
+
+export LOOK_WORK=$work PATH=$work/home/bin:$work/bin:$PATH WAYLAND_DISPLAY=none DISPLAY="" HYPRLAND_INSTANCE_SIGNATURE="" PIPEWIRE_REMOTE=none
 
 if [[ -n $script ]]; then
   steps=$(jq -c . "$script") || exit 2

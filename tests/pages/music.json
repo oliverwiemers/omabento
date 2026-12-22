@@ -1,0 +1,20 @@
+[
+  {"page": "music", "wait": 1500, "shoot": false},
+  {"do": "return [service.music.choices.length, service.music.title, service.music.artist, service.music.source, service.music.playing, service.music.seekable, service.music.length, service.music.lyrics.state, service.music.looking]", "expect": [2, "First Light", "The Test Tones", "Player One", true, true, 200, "", false], "shoot": false},
+  {"do": "var at = service.music.position; return at > 10 && at < 15", "expect": true, "shoot": false},
+  {"do": "service.setValue('music', 'lyrics', true)", "wait": 1500, "shoot": false},
+  {"do": "return [service.music.lyrics.state, service.music.lyrics.lines.length, service.music.line, service.music.words, service.activities]", "expect": ["found", 5, 2, "and <b>another</b> one", []], "shoot": false},
+  {"do": "service.setValue('music', 'bar', 'song'); return service.activities", "expect": ["music"], "shoot": false},
+  {"do": "service.music.seek(149.8)", "wait": 700, "shoot": false},
+  {"do": "return [service.music.line, service.music.words]", "expect": [4, "and almost through"], "shoot": false},
+  {"keys": "<Left>", "shoot": false},
+  {"do": "return service.music.line", "expect": 3, "shoot": false},
+  {"keys": "<Return>", "shoot": false},
+  {"do": "return [service.music.playing, service.activities]", "expect": [false, ["music"]], "shoot": false},
+  {"keys": "<Return>n", "wait": 1400, "shoot": false},
+  {"do": "return [service.music.playing, service.music.title, service.music.length, Math.floor(service.music.position), service.music.lyrics.state]", "expect": [true, "Second Thoughts", 180, 1, "found"], "shoot": false},
+  {"do": "service.music.otherPlayer(); return [service.music.title, service.music.seekable, service.music.wanted]", "expect": ["Second Thoughts", true, "[\"Second Thoughts\",\"The Test Tones\",\"Fixtures\",180]"], "shoot": false},
+  {"keys": "<Return>", "wait": 400, "shoot": false},
+  {"do": "return [service.music.title, service.music.playing, service.music.length, service.music.wanted, view.status]", "expect": ["A stream", false, 0, "", "Player Two"], "shoot": false},
+  {"do": "service.setTool('music', false); return [service.music, hub.page]", "expect": [null, "home"], "shoot": false}
+]

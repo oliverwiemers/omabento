@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Files and packages for Omabento, as JSON.
+"""Files, packages and keyd for Omabento, as JSON.
 
   system.py files PATH...                size and kind of each
   system.py cleanup                      what could go, a line each as it is found
@@ -8,6 +8,9 @@
   system.py plan PACKAGE                 what goes with it, and what it leaves
   system.py uninstall PACKAGE [PATH...]  remove it, and put these leftovers of
                                          its plan in the trash
+  system.py keyd                         whether keyd is there, and which keys
+                                         Omabento has it change
+  system.py keyd-apply [KEY:TAP:HOLD...] change these, and no others
 
 Run with python3 -I. Standard library only. What needs an administrator is a
 single command through pkexec, and nothing the user can write to runs as root.
@@ -21,6 +24,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 HOME = os.path.expanduser("~")
@@ -585,6 +589,148 @@ def uninstall(package, chosen):
     return {"result": "ok", "trashed": len(known & set(chosen)) - len(kept), "kept": kept}
 
 
+# --- keys tapped and held ----------------------------------------------------
+#
+# keyd is a system service that rewrites what keyboards send. Omabento gives it
+# a file of its own next to whatever else is there, made of the words below and
+# nothing else. The file is also where Omabento reads what is in effect.
+
+KEYD = "/etc/keyd"
+KEYD_OWN = "omabento.conf"
+KEYD_HEAD = "# Written by Omabento. Changes made here are lost."
+
+# A key, and the layer it holds as it is; None for one that isn't a modifier.
+KEYS = {
+    "capslock": None, "esc": None, "tab": None, "space": None,
+    "leftshift": "shift", "leftcontrol": "control", "leftmeta": "meta", "leftalt": "alt",
+    "rightalt": "altgr", "rightmeta": "meta", "compose": None, "rightcontrol": "control", "rightshift": "shift",
+}
+TAPS = {"same", "none", "esc", "enter", "tab", "backspace", "delete", "capslock", "compose"}
+HOLDS = {"same", "control", "meta", "alt", "shift", "altgr", "hyper"}
+# Struck between other keys: held means longer than this, in milliseconds, or
+# another key would have to be let go before the next one is pressed.
+TYPED = {"space": 200, "tab": 200}
+
+
+def rule(text):
+    """KEY:TAP:HOLD, or ValueError if any of it isn't one of the words above."""
+    key, tap, hold = text.split(":")
+    if key not in KEYS or tap not in TAPS or hold not in HOLDS or (key == "space" and tap != "same"):
+        raise ValueError(text)
+    return key, tap, hold
+
+
+def keyd_line(key, tap, hold):
+    """What keyd is told about one key, or None when it stays as it is."""
+    own = KEYS[key]
+    if tap == key:
+        tap = "same"
+    if hold == own:
+        hold = "same"
+    if own:
+        # Tapped alone, a modifier types nothing in any case.
+        if tap in ("same", "none"):
+            return None if hold == "same" else f"{key} = layer({hold})"
+        return f"{key} = overload({own if hold == 'same' else hold}, {tap})"
+    if hold == "same":
+        return None if tap == "same" else f"{key} = {'noop' if tap == 'none' else tap}"
+    if tap == "none":
+        return f"{key} = layer({hold})"
+    action = key if tap == "same" else tap
+    if key in TYPED:
+        return f"{key} = overloadt2({hold}, {action}, {TYPED[key]})"
+    return f"{key} = overload({hold}, {action})"
+
+
+def keyd_config(rules):
+    lines, kept = [], []
+    for key, tap, hold in rules:
+        line = keyd_line(key, tap, hold)
+        if line:
+            lines.append(line)
+            kept.append(f"{key}:{tap}:{hold}")
+    if not lines:
+        return ""
+    return "\n".join([
+        KEYD_HEAD, "# keys " + " ".join(kept), "", "[ids]", "*", "",
+        # Held and let go again without another key is a change of mind, or was
+        # for the mouse.
+        "[global]", "overload_tap_timeout = 500", "", "[main]", *lines, "", "[hyper:C-M-A-S]", ""])
+
+
+def keyd_rules(text):
+    """The rules a file of Omabento's was made of."""
+    found = re.search(r"^# keys (.+)$", text, re.MULTILINE)
+    rules = []
+    for word in found.group(1).split() if found else []:
+        try:
+            rules.append(rule(word))
+        except ValueError:
+            pass
+    return rules
+
+
+def keyd_state():
+    state = {"installed": shutil.which("keyd") is not None, "running": False, "others": [], "rules": []}
+    try:
+        names = sorted(name for name in os.listdir(KEYD) if name.endswith(".conf"))
+    except FileNotFoundError:
+        names = []
+    except OSError:
+        # Whatever is in there, it isn't Omabento's to add to.
+        return {**state, "others": [KEYD]}
+    state["others"] = [os.path.join(KEYD, name) for name in names if name != KEYD_OWN]
+    if KEYD_OWN in names:
+        try:
+            with open(os.path.join(KEYD, KEYD_OWN), encoding="utf-8", errors="replace") as handle:
+                text = handle.read(20000)
+        except OSError:
+            text = ""
+        if text.startswith(KEYD_HEAD):
+            state["rules"] = [list(entry) for entry in keyd_rules(text)]
+        else:
+            state["others"].append(os.path.join(KEYD, KEYD_OWN))
+    if state["installed"]:
+        state["running"] = run(["systemctl", "is-active", "--quiet", "keyd.service"]).returncode == 0
+    return state
+
+
+# The whole of what runs as root; the text for the file is all it is given.
+KEYD_WRITE = f"""set -e
+umask 022
+printf %s "$1" >{KEYD}/{KEYD_OWN}.new
+mv -f {KEYD}/{KEYD_OWN}.new {KEYD}/{KEYD_OWN}
+systemctl enable keyd.service
+systemctl restart keyd.service"""
+# Without a file there is nothing for the service to do.
+KEYD_REMOVE = f"""set -e
+rm -f {KEYD}/{KEYD_OWN}
+systemctl disable --now keyd.service"""
+
+
+def keyd_apply(words):
+    rules = [rule(word) for word in words]
+    if len({key for key, _, _ in rules}) != len(rules):
+        raise ValueError("the same key twice")
+    state = keyd_state()
+    if not state["installed"]:
+        return {"result": "failed", "message": "keyd isn't installed"}
+    if state["others"]:
+        return {"result": "failed", "message": state["others"][0]}
+    text = keyd_config(rules)
+    if not text:
+        return as_root(["/usr/bin/bash", "-c", KEYD_REMOVE]) if state["rules"] else {"result": "ok"}
+    # keyd's own word for it first: it would start with half of a bad file.
+    with tempfile.NamedTemporaryFile("w", suffix=".conf") as draft:
+        draft.write(text)
+        draft.flush()
+        checked = run(["keyd", "check", draft.name])
+    if checked.returncode != 0:
+        said = [line.strip() for line in (checked.stdout + checked.stderr).splitlines() if line.strip()]
+        return {"result": "failed", "message": said[-1][:300] if said else "keyd check"}
+    return as_root(["/usr/bin/bash", "-c", KEYD_WRITE, "omabento", text])
+
+
 # -----------------------------------------------------------------------------
 
 def main(arguments):
@@ -601,6 +747,10 @@ def main(arguments):
         say(plan(rest[0]))
     elif command == "uninstall" and rest:
         say(uninstall(rest[0], rest[1:]))
+    elif command == "keyd":
+        say(keyd_state())
+    elif command == "keyd-apply":
+        say(keyd_apply(rest))
     else:
         print(__doc__, file=sys.stderr)
         return 2

@@ -7,11 +7,13 @@ var DEFAULTS = {
   version: 1,
   tools: {},
   timer: { workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15, rounds: 4, sound: true },
+  snippets: { espanso: false },
   links: { auto: false },
   shelf: { keep: false },
   downloads: { notify: false },
   audio: { auto: false, outputs: [], inputs: [] },
   devices: { warnAt: 20, bluetoothOffAsleep: false },
+  music: { lyrics: false, bar: "off" },
   ports: { udp: false },
   processes: { sort: "cpu" },
   keys: { list: [] },
@@ -64,6 +66,7 @@ function timerSettings(raw) {
   }
 }
 
+function snippetsEspanso(raw) { return section(raw, "snippets").espanso === true }
 function linksAuto(raw) { return section(raw, "links").auto === true }
 function shelfKeep(raw) { return section(raw, "shelf").keep === true }
 function downloadsNotify(raw) { return section(raw, "downloads").notify === true }
@@ -83,6 +86,13 @@ function audioOrder(raw, kind) {
   }).slice(0, 50).map(function(entry) {
     return { name: entry.name, label: typeof entry.label === "string" ? entry.label.slice(0, 100) : "" }
   })
+}
+
+function musicLyrics(raw) { return section(raw, "music").lyrics === true }
+// What the bar shows of it: "", "song" or "level".
+function musicBar(raw) {
+  var given = section(raw, "music").bar
+  return given === "song" || given === "level" ? given : ""
 }
 
 function portsUdp(raw) { return section(raw, "ports").udp === true }

@@ -2,3 +2,20 @@ clipboard: Welt
 clipboard: Hallo Welt, im Jahr (sensitive)
 hyprctl dispatch o.universal_paste with Hallo Welt, im Jahr
 clipboard: Welt
+match:# Written by Omabento from its snippets. Changes made here are lost.
+match:matches:
+match:  - trigger: ":me"
+match:    label: "Mail"
+match:    replace: "me@example.org"
+match:  - trigger: ":dat"
+match:    label: "Datum"
+match:    replace: "Am {{part1}} \\{\\{x\\}\\}"
+match:    vars:
+match:      - name: part1
+match:        type: date
+match:        params:
+match:          format: "%-d. %B"
+match:          locale: "en-US"
+espanso service register
+espanso start
+0

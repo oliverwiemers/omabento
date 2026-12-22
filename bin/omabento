@@ -38,8 +38,8 @@ Usage: omabento [command]
   disable <tool>
 
 Pages: home, settings, timer, notes, snippets, links, shelf, downloads,
-       processes, ports, cleanup, uninstall, audio, devices, keys, radial,
-       switcher, guard, wipe
+       processes, ports, cleanup, uninstall, audio, devices, music, keys,
+       taphold, radial, switcher, guard, wipe
 USAGE
 }
 
