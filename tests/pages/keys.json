@@ -1,0 +1,30 @@
+[
+  { "page": "keys", "keys": "<Ctrl+n>t", "do": "return [view.step, view.focusItem.problem]",
+    "expect": ["key", "That would be missing when you type. Hold Super, Ctrl or Alt with it."], "name": "plain" },
+  { "do": "test.mousePress(view.focusItem, 20, 20, Qt.LeftButton); return view.focusItem.problem", "expect": "That would be missing when you type. Hold Super, Ctrl or Alt with it.", "shoot": false },
+  { "do": "test.mousePress(view.focusItem, 20, 20, Qt.BackButton); return view.step + ' ' + view.status", "expect": "action Side button", "name": "action" },
+  { "keys": "mute or<Return>", "do": "return [view.step, service.config.keys.list]", "expect": ["list", [{ "trigger": "mouse:275", "action": "volume.mute" }]], "name": "list", "wait": 500 },
+
+  { "keys": "<Ctrl+n>", "shoot": false },
+  { "do": "test.keyClick(Qt.Key_Tab, Qt.AltModifier); return [view.step, view.takenBy]", "expect": ["taken", ["Focus on next window", "Reveal active window on top"]], "name": "taken" },
+  { "keys": "<Return>", "do": "return [view.step, view.draft.replace]", "expect": ["action", true], "shoot": false },
+  { "keys": "switch w<Return>", "do": "return service.config.keys.list[1]", "expect": { "trigger": "ALT + TAB", "action": "switcher", "label": "Alt + Tab", "replace": true }, "wait": 500, "shoot": false },
+  { "do": "return service.compositor.keys.map(function(key) { return [key.name, key.held, key.replace] })", "expect": [["mouse_275", false, false], ["ALT_TAB", true, true]], "shoot": false },
+
+  { "keys": "alt<Return><Right><Return>", "do": "return view.step", "expect": "key", "shoot": false },
+  { "do": "test.keyClick(Qt.Key_Tab, Qt.AltModifier); return [view.step, service.config.keys.list.length, service.config.keys.list[1].replace]", "expect": ["list", 2, true], "shoot": false },
+
+  { "keys": "side<Return><Return>", "do": "return view.step", "expect": "action", "shoot": false },
+  { "keys": "run a<Return>", "do": "return [view.step, view.textKind]", "expect": ["text", "run"], "shoot": false },
+  { "keys": "notify-send \"hi\"<Return>", "do": "return service.config.keys.list[0]", "expect": { "trigger": "mouse:275", "action": "run:notify-send \"hi\"" }, "name": "command" },
+  { "do": "service.compositor.pressed('mouse_275'); service.compositor.released('mouse_275')", "shoot": false },
+
+  { "keys": "side<Return><Return>", "do": "view.chosen('press')", "shoot": false },
+  { "do": "test.keyClick(Qt.Key_C, Qt.ControlModifier); return service.config.keys.list[0].action", "expect": "press:CTRL + C", "name": "press" },
+
+  { "keys": "alt<Delete><Return>", "do": "return service.config.keys.list.length", "expect": 1, "wait": 500, "shoot": false },
+  { "do": "service.setTool('keys', false); return hub.page", "expect": "home", "wait": 500, "shoot": false },
+  { "page": "radial", "do": "test.mouseClick(view.children[view.children.length - 1].children[1]); return hub.page", "expect": "radial", "wait": 500, "shoot": false },
+  { "do": "return [hub.page, service.toolEnabled('keys'), hub.view.step, hub.view.draft.action]", "expect": ["keys", true, "key", "radial"], "name": "asked" },
+  { "keys": "<Escape>", "do": "return hub.view.step", "expect": "list", "shoot": false }
+]

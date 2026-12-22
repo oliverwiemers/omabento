@@ -1,10 +1,10 @@
 [
   {"page": "snippets", "do": "return service.ready", "expect": true, "shoot": false},
   {"do": "service.run(['sh','-c','printf %s \"$2\" >\"$1/snippets.json\"; printf %s \"$3\" >\"$1/config.json\"','sh',service.configDir,'[{\"name\":\"Hand\",\"text\":\"geschrieben\"}]','{\"timer\":{\"sound\":false},\"tools\":{\"ports\":false}}'])", "wait": 400, "shoot": false},
-  {"do": "return [service.snippets.list.map(s=>s.name), service.timer.settings.sound, service.enabledTools.length]", "expect": [["Hand"], false, 11], "shoot": false},
+  {"do": "return [service.snippets.list.map(s=>s.name), service.timer.settings.sound, service.enabledTools.length]", "expect": [["Hand"], false, 16], "shoot": false},
   {"do": "service.run(['sh','-c','echo \"{ kaputt\" >\"$1/config.json\"','sh',service.configDir])", "wait": 400, "shoot": false},
-  {"do": "return [service.configBroken, service.setTool('timer', false), service.enabledTools.length]", "expect": [true, false, 12], "shoot": false},
+  {"do": "return [service.configBroken, service.setTool('timer', false), service.enabledTools.length]", "expect": [true, false, 17], "shoot": false},
   {"do": "service.run(['sh','-c','rm \"$1/config.json\"','sh',service.configDir])", "wait": 400, "shoot": false},
   {"do": "return [service.configBroken, service.setTool('timer', false)]", "expect": [false, true], "shoot": false},
-  {"do": "return service.enabledTools.length", "expect": 11, "shoot": false}
+  {"do": "return service.enabledTools.length", "expect": 16, "shoot": false}
 ]

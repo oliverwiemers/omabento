@@ -4,7 +4,7 @@ A bento box of small tools behind one icon in the [Omarchy](https://omarchy.org)
 bar. Pick the compartments you want; the rest stays switched off and isn't
 loaded.
 
-![Omabento's box, a pomodoro, the shelf, notes, cleaning up and uninstalling](preview.png)
+![Omabento's box, a pomodoro, the shelf, notes, keys, cleaning up and the radial menu's page](preview.png)
 
 | Tool | What it does |
 | --- | --- |
@@ -20,6 +20,11 @@ loaded.
 | **Uninstall** | Removes a program with the packages only it needed, and offers what it left in your home folder. |
 | **Audio** | Your speakers and microphones in the order you like them. The topmost one connected takes over, if you want. |
 | **Accessories** | Battery of mice, keyboards, headsets and controllers, with a warning when one runs low. Can turn Bluetooth off while the computer sleeps. |
+| **Keys** | Gives mouse buttons and key combinations an action: a tool, a window, volume and media, a command, other keys. Press the one you want; Omabento says who has it already. |
+| **Radial menu** | Up to eight actions in a ring around the pointer. Hold its key, point, let go, or click. |
+| **Windows** | Every window as a live picture, the last one first, like Alt+Tab elsewhere. Its page is the same as a list to search. |
+| **Close guard** | The key that closes windows has to be pressed twice or held, for the programs you pick or for all. |
+| **Cleaning mode** | Black screens and a dead keyboard, mouse and touchscreen while you wipe them. Ends after a few minutes or when you hold Escape. |
 
 Underneath are Omarchy's own clipboard history, screenshot, screen recording,
 text and QR capture, color picker, stay awake and night light.
@@ -61,11 +66,17 @@ Ending and deleting always take a second press.
 | Snippets | Ctrl+N new, Ctrl+E edit, Ctrl+S save |
 | Shelf | Ctrl+V puts what you copied on it, Ctrl+O keeps it on screen |
 | Audio | `+` and `-` move a device up and down |
+| Keys | Ctrl+N gives a key something to do |
+| Radial menu's page | `N` adds an action, `+` and `-` move one, Delete takes it out |
+| The ring itself | `1` to `8`, or the arrow keys and Enter |
+| Window switcher | The key that opened it, Tab or the arrow keys go on, Shift goes back, Delete closes a window, Escape leaves |
 
 A right click on the bar icon pauses and resumes a running clock.
 
-To open Omabento with a key, add a line to `~/.config/hypr/bindings.lua`, with a
-combination that is free on your machine:
+The radial menu and the window switcher have no key at first: choose one on their
+page. The Keys tool can also open the box, any tool or the shelf. None of this
+touches your Hyprland config. If you would rather have it there, add lines like
+these to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + ALT + B", "Omabento", "omabento toggle")
@@ -82,6 +93,7 @@ omabento note "Buy tofu"      # or pipe text into it
 omabento clean "https://example.org/?id=1&utm_source=x"
 omabento snippet Signature    # paste it into the focused window
 omabento shelf add *.pdf      # also: list, clear; alone, it shows or hides the shelf
+omabento run radial           # what a key can do; omabento actions lists it all
 omabento disable ports
 omabento help
 ```
@@ -117,6 +129,12 @@ can't be read is reported and left alone, never overwritten.
 - Uninstalling shows every package that would go. Omarchy's own and those the
   system needs to start are locked. Leftovers go to the trash, and only the ones
   you leave ticked; what may be your own data isn't ticked.
+- Keys and the close guard live in Hyprland while Omabento runs, not in your
+  config. A key that Omarchy or you already use is only taken over when you say so,
+  and works as before once you remove it here or switch the tool off.
+- The window switcher's pictures stay in memory for as long as it is open.
+- The cleaning mode is a window over everything else. Should the shell ever stop,
+  it is gone and keyboard and mouse are back.
 - Removing packages, old package files and system logs asks for your password.
   Omabento installs nothing that runs as root.
 
@@ -125,6 +143,12 @@ can't be read is reported and left alone, never overwritten.
 - Snippets are picked from a list, not expanded while typing. Wayland doesn't let
   a program read other windows' keys; [espanso](https://espanso.org) does that
   with a service of its own.
+- The close guard is for the key. A program's own close button or menu still closes
+  at once.
+- The left and right mouse buttons can't be given away, and neither can a key you
+  type with unless you hold Super, Ctrl or Alt.
+- During the cleaning mode, holding the power button still turns the computer off,
+  and touchpad gestures still switch workspaces, unseen behind the black.
 - Another user's ports show the service's name but not its process.
 - Files, Omarchy's file manager, moves what you drop into it. Omabento can't ask for
   a copy, so what you drag off the shelf leaves its old place.

@@ -29,12 +29,17 @@ Usage: omabento [command]
   shelf add <file...>    Put files on it
   shelf list | clear
 
+  run <action>           Do what a key can do: omabento run radial
+  actions                The actions there are. Also open:<tool>,
+                         run:<command> and press:<CTRL + C>
+
   tools                  The tools, and whether they are on
   enable <tool>
   disable <tool>
 
 Pages: home, settings, timer, notes, snippets, links, shelf, downloads,
-       processes, ports, cleanup, uninstall, audio, devices
+       processes, ports, cleanup, uninstall, audio, devices, keys, radial,
+       switcher, guard, wipe
 USAGE
 }
 
@@ -116,6 +121,15 @@ shelf)
     ;;
   *) die "shelf add, list, clear, show or hide" 2 ;;
   esac
+  ;;
+run)
+  (($# > 0)) || die "which action? omabento actions lists them" 2
+  quietly act "$*"
+  ;;
+actions)
+  (($# == 0)) || die "actions takes nothing more" 2
+  answer=$(ask actions) || exit
+  jq -r '.[] | [.id, .name] | @tsv' <<<"$answer"
   ;;
 tools)
   answer=$(ask tools) || exit

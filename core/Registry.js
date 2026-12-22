@@ -15,7 +15,12 @@ var TOOLS = [
   { id: "cleanup", glyph: "󰃢", view: "tools/cleanup/CleanupView.qml", service: "tools/cleanup/CleanupService.qml" },
   { id: "uninstall", glyph: "󱧙", view: "tools/uninstall/UninstallView.qml", service: "tools/uninstall/UninstallService.qml" },
   { id: "audio", glyph: "󰓃", view: "tools/audio/AudioView.qml", service: "tools/audio/AudioService.qml" },
-  { id: "devices", glyph: "󰦋", view: "tools/devices/DevicesView.qml", service: "tools/devices/DevicesService.qml" }
+  { id: "devices", glyph: "󰦋", view: "tools/devices/DevicesView.qml", service: "tools/devices/DevicesService.qml" },
+  { id: "keys", glyph: "󰍽", view: "tools/keys/KeysView.qml", service: "tools/keys/KeysService.qml" },
+  { id: "radial", glyph: "󰞰", view: "tools/radial/RadialView.qml", service: "tools/radial/RadialService.qml" },
+  { id: "switcher", glyph: "󰖲", view: "tools/switcher/SwitcherView.qml", service: "tools/switcher/SwitcherService.qml" },
+  { id: "guard", glyph: "󰦝", view: "tools/guard/GuardView.qml", service: "tools/guard/GuardService.qml" },
+  { id: "wipe", glyph: "󰫠", view: "tools/wipe/WipeView.qml", service: "tools/wipe/WipeService.qml" }
 ]
 
 // What Omarchy already does, one press away. Each runs once the panel is

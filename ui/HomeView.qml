@@ -85,7 +85,7 @@ Column {
         readonly property string status: root.toolStatus(modelData.id)
 
         width: Math.floor((toolGrid.width - toolGrid.spacing * 2) / 3)
-        height: Style.space(76)
+        height: Style.space(root.tools.length > 12 ? 62 : 76)
         bordered: true
         foreground: root.hub.fg
         hasCursor: root.cursorShown && root.cursor === index

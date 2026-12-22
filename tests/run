@@ -17,7 +17,8 @@ start helper python3 tests/test_helper.py
 start system python3 tests/test_system.py
 start command tests/test_cli.sh
 start bluetooth tests/test_bluetooth.sh
-command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/*.sh dev/look tests/run tests/test_*.sh
+command -v lua >/dev/null && start hyprland lua tests/test_hyprland.lua libexec
+command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/*.sh dev/look tests/run tests/*.sh
 command -v omarchy-plugin-validate >/dev/null && start manifest omarchy-plugin-validate .
 if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell ]] && command -v quickshell >/dev/null; then
   start look dev/look --out "$work/look"
@@ -31,6 +32,9 @@ if command -v sway >/dev/null && command -v foot >/dev/null && command -v wtype 
 fi
 if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell && -x /usr/lib/xdg-document-portal ]] && command -v sway >/dev/null; then
   for part in icon shelf panel; do start "drag-$part" tests/test_drag.sh "$part"; done
+  if command -v foot >/dev/null && command -v wtype >/dev/null; then
+    for part in radial switcher wipe; do start "overlay-$part" tests/test_overlays.sh "$part"; done
+  fi
 fi
 wait
 

@@ -1,0 +1,24 @@
+[
+  { "page": "switcher", "name": "switcher", "do": "return view.focusItem.parent.rows.map(function(row) { return row.title })", "expect": ["~/Projects", "Omarchy <b>manual</b>", "Downloads", "Signal"] },
+  { "keys": "sig<Return>", "wait": 500, "shoot": false },
+  { "keys": "<Escape>down<Delete><Return>", "wait": 700, "name": "closed" },
+  { "do": "service.switcher.step(1, false); return service.switcher.shown", "expect": false, "shoot": false },
+  { "do": "var s = service.switcher; s.step(1, false); return [s.shown, s.index, s.windows.length]", "expect": [true, 2, 4], "shoot": false },
+  { "do": "var s = service.switcher; s.step(1, false); s.step(1, false); s.released(); return [s.shown, s.index]", "expect": [true, 0], "shoot": false },
+  { "do": "var s = service.switcher; s.hide(); s.step(1, true); s.released(); return s.shown", "expect": false, "shoot": false },
+  { "do": "return service.switcher.shown", "expect": false, "shoot": false },
+
+  { "page": "guard", "keys": "chrom<Return>", "do": "return service.config.guard", "expect": { "apps": ["chromium"] }, "name": "guard", "wait": 400 },
+  { "do": "service.compositor.guarding('twice', 'some <b>thing</b>')", "shoot": false },
+  { "do": "service.setValue('guard', 'mode', 'hold')", "wait": 400, "name": "hold" },
+  { "do": "service.setValue('notes', 'whatever', 1)", "wait": 400, "shoot": false },
+  { "do": "service.setTool('guard', false)", "wait": 400, "shoot": false },
+
+  { "page": "radial", "name": "radial", "keys": "<Down><Down>+", "do": "return service.config.radial.items.slice(0, 3)", "expect": ["clipboard", "screenshot", "color"] },
+  { "keys": "<Delete>", "do": "return service.config.radial.items.length", "expect": 7, "shoot": false },
+  { "keys": "n", "shoot": false },
+  { "keys": "lock<Return>", "do": "return service.config.radial.items.slice(-2)", "expect": ["ocr", "lock"], "name": "added" },
+  { "do": "service.setTool('switcher', false); return service.radial.items.map(function(item) { return item.name }).slice(0, 4)", "expect": ["Screenshot", "Color", "Play or pause", "Float the window or tile it"], "shoot": false },
+
+  { "page": "wipe", "do": "service.setValue('wipe', 'minutes', 3); return service.wipe.minutes", "expect": 3, "name": "wipe" }
+]

@@ -13,7 +13,12 @@ var DEFAULTS = {
   audio: { auto: false, outputs: [], inputs: [] },
   devices: { warnAt: 20, bluetoothOffAsleep: false },
   ports: { udp: false },
-  processes: { sort: "cpu" }
+  processes: { sort: "cpu" },
+  keys: { list: [] },
+  radial: { items: null },
+  switcher: { workspace: false },
+  guard: { mode: "twice", all: false, apps: [] },
+  wipe: { minutes: 2 }
 }
 
 function isObject(value) {
@@ -82,6 +87,27 @@ function audioOrder(raw, kind) {
 
 function portsUdp(raw) { return section(raw, "ports").udp === true }
 function processSort(raw) { return section(raw, "processes").sort === "memory" ? "memory" : "cpu" }
+
+function texts(value, longest, most) {
+  return (Array.isArray(value) ? value : []).filter(function(text) {
+    return typeof text === "string" && text.trim() !== "" && text.length <= longest
+  }).slice(0, most)
+}
+
+function keysList(raw) {
+  var given = section(raw, "keys").list
+  return (Array.isArray(given) ? given : []).filter(isObject).slice(0, 100)
+}
+// null while the user hasn't touched it.
+function radialItems(raw) {
+  var given = section(raw, "radial").items
+  return Array.isArray(given) ? texts(given, 2000, 8) : null
+}
+function switcherWorkspace(raw) { return section(raw, "switcher").workspace === true }
+function guardMode(raw) { return section(raw, "guard").mode === "hold" ? "hold" : "twice" }
+function guardAll(raw) { return section(raw, "guard").all === true }
+function guardApps(raw) { return texts(section(raw, "guard").apps, 200, 200) }
+function wipeMinutes(raw) { return bounded(section(raw, "wipe").minutes, 1, 15, DEFAULTS.wipe.minutes) }
 
 // A tool is on unless it was switched off.
 function toolEnabled(raw, id) {

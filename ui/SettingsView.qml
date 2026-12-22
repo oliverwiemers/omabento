@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import qs.Commons
 import qs.Ui
 import "../core/Registry.js" as Registry
@@ -14,7 +15,11 @@ Column {
 
   property int cursor: 0
 
-  function move(dx, dy) { cursor = Math.max(0, Math.min(Registry.TOOLS.length, cursor + dy)) }
+  function move(dx, dy) {
+    cursor = Math.max(0, Math.min(Registry.TOOLS.length, cursor + dy))
+    gate.reset()
+    list.positionViewAtIndex(Math.min(cursor, Registry.TOOLS.length - 1), ListView.Contain)
+  }
   function activate() {
     if (cursor < Registry.TOOLS.length) flip(Registry.TOOLS[cursor].id)
     else editConfig()
@@ -27,10 +32,22 @@ Column {
 
   spacing: Style.space(4)
 
-  Repeater {
-    model: Registry.TOOLS
+  PointerMoveGate { id: gate; referenceItem: root }
 
-    CursorSurface {
+  ListView {
+    id: list
+    width: parent.width
+    // All of them don't fit on a laptop.
+    height: Math.min(contentHeight, Style.space(560))
+    clip: true
+    spacing: Style.space(4)
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: false
+    model: Registry.TOOLS
+    WheelScroll { flickable: list; gate: gate }
+    ScrollBar.vertical: ScrollBar { policy: list.contentHeight > list.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+
+    delegate: CursorSurface {
       id: row
       required property var modelData
       required property int index
@@ -46,12 +63,13 @@ Column {
         anchors.left: parent.left
         anchors.leftMargin: Style.space(10)
         anchors.verticalCenter: parent.verticalCenter
+        width: Style.space(24)
         text: row.modelData.glyph
         font.pixelSize: Style.font.iconLarge
       }
       Column {
         anchors.left: glyph.right
-        anchors.leftMargin: Style.space(12)
+        anchors.leftMargin: Style.space(8)
         anchors.right: knob.left
         anchors.rightMargin: Style.space(8)
         anchors.verticalCenter: parent.verticalCenter
@@ -76,10 +94,11 @@ Column {
         foreground: root.hub.fg
       }
       MouseArea {
+        id: pointer
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPositionChanged: root.cursor = row.index
+        onPositionChanged: function(mouse) { if (gate.moved(pointer, mouse)) root.cursor = row.index }
         onClicked: root.flip(row.modelData.id)
       }
     }

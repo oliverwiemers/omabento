@@ -1,0 +1,6 @@
+[
+  { "address": "0x2", "class": "chromium", "title": "Omarchy <b>manual</b>", "workspace": { "id": 1, "name": "1" }, "size": [960, 1040], "focusHistoryID": 1 },
+  { "address": "0x1", "class": "foot", "title": "~/Projects", "workspace": { "id": 1, "name": "1" }, "size": [960, 1040], "focusHistoryID": 0 },
+  { "address": "0x3", "class": "org.gnome.Nautilus", "title": "Downloads", "workspace": { "id": 2, "name": "2" }, "size": [1200, 800], "focusHistoryID": 2 },
+  { "address": "0x4", "class": "signal", "title": "Signal", "workspace": { "id": -98, "name": "special:minimized" }, "size": [800, 900], "focusHistoryID": 4 }
+]

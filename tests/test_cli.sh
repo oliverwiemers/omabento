@@ -50,6 +50,10 @@ check "" 1 "omabento: no such file: nothing here" shelf add LICENSE "nothing her
 check "" 2 "*" shelf add
 check "" 2 "*" shelf nonsense
 ANSWER='["/a b","https://example.org/"]' check "omabento|shelf|list|-|" 0 $'/a b\nhttps://example.org/' shelf list
+check "omabento|act|radial|" 0 "" run radial
+check "omabento|act|press:CTRL + C|" 0 "" run press:CTRL + C
+check "" 2 "*" run
+ANSWER='[{"id":"lock","name":"Lock the screen"}]' check "omabento|actions|" 0 $'lock\tLock the screen' actions
 check "omabento|setTool|ports|false|" 0 "" disable ports
 check "" 2 "*" enable
 check "" 2 "*" nonsense

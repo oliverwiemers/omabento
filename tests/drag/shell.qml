@@ -41,14 +41,17 @@ ShellRoot {
 
   // Where things are, for the pointer.
   Timer {
-    interval: 200
+    interval: 100
     running: true
     repeat: true
     property string last: ""
     onTriggered: {
       var hub = widget.show ? widget.page : ""
       var line = JSON.stringify({ icon: Math.round(widget.x + widget.width / 2), page: hub, shelf: !!service.shelf && service.shelf.shown,
-                                  items: service.shelf ? service.shelf.items.map(function(item) { return item.value }) : null })
+                                  items: service.shelf ? service.shelf.items.map(function(item) { return item.value }) : null,
+                                  radial: !!service.radial && service.radial.shown, aim: service.radial ? service.radial.aim : -1,
+                                  switcher: !!service.switcher && service.switcher.shown, index: service.switcher ? service.switcher.index : -1,
+                                  wipe: !!service.wipe && service.wipe.running })
       if (line !== last) console.log("STATE " + line)
       last = line
     }

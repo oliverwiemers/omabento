@@ -1,6 +1,6 @@
 # Omabento – Plan
 
-Stand: 2026-12-22 · Status: Phase 0 bis 2 umgesetzt (Version 0.2.0), Phase 3
+Stand: 2026-12-22 · Status: Phase 0 bis 3 umgesetzt (Version 0.3.0), Phase 4
 ist die nächste. Bedienung und Aufbau stehen in der `README.md`.
 
 ## 1. Ziel
@@ -189,7 +189,7 @@ vorhandene Omarchy-Funktionen.
 Ablage, Aufräumen, Deinstallieren mit Resten, Downloads-Anzeige,
 Zubehör-Akkuwarnung, Bluetooth im Ruhezustand, Audio-Geräte-Reihenfolge.
 
-**Phase 3 – Eingabe und Fenster**
+**Phase 3 – Eingabe und Fenster** (fertig, Ergebnisse in Abschnitt 7c)
 Maustasten belegen, Schließ-Schutz, Putzmodus, Radialmenü, Fensterwechsler.
 
 **Phase 4 – Optional**
@@ -251,6 +251,32 @@ Gelernt in Phase 1:
   Omarchys Grundausstattung und für den Start nötige sind gesperrt. Reste werden
   nur über genaue Namen gefunden und kommen in den Papierkorb.
 - Omarchy lehnt Plugins ab, in deren Ordner ein Symlink liegt, auch in `tests/`.
+
+## 7c. Entscheidungen und Ergebnisse aus Phase 3
+
+- **Tasten statt nur Maustasten:** Beides läuft in Hyprland über denselben Weg,
+  also ist es ein Werkzeug. Radialmenü und Fensterwechsler bekommen ihre Taste
+  dort. Voreingestellt ist nichts belegt.
+- **Nichts in `~/.config/hypr`:** `libexec/hyprland.lua` setzt die Belegungen zur
+  Laufzeit über `hyprctl repl`. Ein Neuladen der Hyprland-Konfiguration vergisst
+  sie, der Dienst setzt sie auf das Ereignis `configreloaded` hin neu. Eine
+  verdrängte Belegung kennt nur die Konfiguration des Nutzers; sie kommt mit
+  `hyprctl reload config-only` zurück.
+- **Ein Weg für alles, was Hyprland meldet:** Drücken, Loslassen und Zeiger kommen
+  als `custom`-Ereignisse. Über `GlobalShortcut` kam das Drücken manchmal erst nach
+  dem Loslassen an.
+- **Radialmenü:** Solange eine Maustaste unten ist, gehört jede Zeigerbewegung dem
+  Fenster darunter. Hyprland meldet die Position deshalb selbst, nur für diese Zeit.
+- **Fensterwechsler:** Die Vorschau kommt erst nach 120 ms Halten. Beim Schließen
+  gibt Hyprland dem vorigen Fenster die Tastatur zurück, also wird erst nach
+  `closelayer` gewechselt.
+- **Schließ-Schutz:** läuft ganz in Hyprlands Lua und hält deshalb auch ohne Shell.
+  Erfasst wird jede Taste, die ein Fenster schließt und sonst nichts tut.
+- **Putzmodus:** ein Fenster über allem mit `ShortcutInhibitor` statt abgeschalteter
+  Eingabegeräte. Stirbt die Shell, geht alles sofort wieder.
+- Geprüft in der echten Sitzung mit Tasten, die es auf keiner Tastatur gibt.
+  Automatisch prüfen es `tests/test_hyprland.lua` (nachgestelltes Hyprland) und
+  `tests/test_overlays.sh` (sway).
 
 ## 8. Risiken
 

@@ -1,0 +1,5 @@
+[
+  { "modmask": 64, "submap": "", "key": "W", "keycode": 0, "catch_all": false, "description": "Close window", "dispatcher": "HL.Dispatcher(close)" },
+  { "modmask": 8, "submap": "", "key": "TAB", "keycode": 0, "catch_all": false, "description": "Focus on next window", "dispatcher": "HL.Dispatcher(cycle_next)" },
+  { "modmask": 8, "submap": "", "key": "TAB", "keycode": 0, "catch_all": false, "description": "Reveal active window on top", "dispatcher": "HL.Dispatcher(bring_to_top)" }
+]

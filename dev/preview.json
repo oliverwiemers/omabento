@@ -6,4 +6,6 @@
   {"do": "service.shelf.about={'/home/you/Documents/Slides.pdf':{exists:true,folder:false,size:2400000},'/home/you/Documents/Budget.ods':{exists:true,folder:false,size:61000}}", "name": "3"},
   {"page": "notes", "name": "4", "wait": 500},
   {"page": "cleanup", "name": "5", "wait": 800},
-  {"page": "uninstall", "name": "6", "keys": "obs<Return>", "wait": 800} ]
+  {"shoot": false, "do": "service.setValue('keys', 'list', [{trigger:'mouse:276',action:'radial'},{trigger:'mouse:275',action:'timer.toggle'},{trigger:'ALT + TAB',label:'Alt + Tab',action:'switcher',replace:true},{trigger:'SUPER + CTRL + V',label:'Super + Ctrl + V',action:'open:snippets'}])", "wait": 400},
+  {"page": "keys", "name": "6", "wait": 500},
+  {"page": "radial", "name": "7", "keys": "<Down><Down>", "wait": 500} ]

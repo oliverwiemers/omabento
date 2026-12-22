@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.oliverwiemers.omabento",
   "name": "Omabento",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "oliverwiemers",
   "license": "MIT",
-  "description": "A bento box of small tools behind one bar icon: timer and pomodoro, notes, text snippets, link cleaner, a shelf for files, downloads, process and port managers, cleaning up, uninstalling, audio order and accessory batteries. Switch on only what you use.",
+  "description": "A bento box of small tools behind one bar icon: timer and pomodoro, notes, text snippets, link cleaner, a shelf for files, downloads, process and port managers, cleaning up, uninstalling, audio order, accessory batteries, mouse buttons and keys, a radial menu, a window switcher, a close guard and a cleaning mode. Switch on only what you use.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": {
     "service": "Service.qml",
@@ -13,9 +13,9 @@
   },
   "barWidget": {
     "displayName": "Omabento",
-    "description": "Timer, notes, snippets, a shelf for files, cleaning up and more behind one icon",
+    "description": "Timer, notes, snippets, a shelf for files, cleaning up, mouse buttons and more behind one icon",
     "category": "Tools",
-    "aliases": ["omabento", "bento", "toolbox", "timer", "pomodoro", "stopwatch", "notes", "processes", "ports", "links", "snippets", "shelf", "downloads", "cleanup", "uninstall", "audio", "battery"],
+    "aliases": ["omabento", "bento", "toolbox", "timer", "pomodoro", "stopwatch", "notes", "processes", "ports", "links", "snippets", "shelf", "downloads", "cleanup", "uninstall", "audio", "battery", "mouse", "keys", "radial", "switcher", "windows"],
     "allowMultiple": false,
     "defaultSection": "right"
   }

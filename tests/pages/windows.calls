@@ -1,0 +1,7 @@
+hyprctl eval local here = hl.get_active_workspace() if here then hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = "address:0x4" })) hl.dispatch(hl.dsp.window.move({ workspace = tostring(here.id), window = "address:0x4" })) hl.timer(function() hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = "address:0x4" })) end, { timeout = 400, type = "oneshot" }) end hl.dispatch(hl.dsp.focus({ window = "address:0x4" })) hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:0x4" }))
+hyprctl eval hl.dispatch(hl.dsp.window.close({ window = "address:0x3" }))
+hyprctl eval hl.dispatch(hl.dsp.focus({ window = "address:0x2" })) hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = "address:0x2" }))
+hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={},["guard"]={["mode"]="twice",["all"]=false,["apps"]={["chromium"]=true},["keys"]={{["keys"]="SUPER + W",["description"]="Close window"}}}})
+omarchy-osd -i 󰦝 -m Press again to close some <b>thing</b> -d 1500
+hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={},["guard"]={["mode"]="hold",["all"]=false,["apps"]={["chromium"]=true},["keys"]={{["keys"]="SUPER + W",["description"]="Close window"}}}})
+hyprctl repl return dofile("libexec/hyprland.lua").apply({["owner"]="",["keys"]={},["guard"]=nil})

@@ -6,6 +6,7 @@ import "core"
 import "core/Registry.js" as Registry
 import "core/Config.js" as Config
 import "core/Files.js" as Files
+import "core/Actions.js" as Actions
 
 // The one Omabento per shell: its config, its strings, the tools' background
 // halves and the omabento command's IPC. Every monitor's bar has a widget of
@@ -96,6 +97,11 @@ Item {
   readonly property var uninstall: toolServices.uninstall || null
   readonly property var audio: toolServices.audio || null
   readonly property var devices: toolServices.devices || null
+  readonly property var keys: toolServices.keys || null
+  readonly property var radial: toolServices.radial || null
+  readonly property var switcher: toolServices.switcher || null
+  readonly property var guard: toolServices.guard || null
+  readonly property var wipe: toolServices.wipe || null
 
   function registerTool(id, item) {
     var next = ({})
@@ -121,6 +127,52 @@ Item {
       Component.onCompleted: sync()
       onItemChanged: root.registerTool(modelData.id, item)
     }
+  }
+
+  // What Hyprland does for the keys and the close guard.
+  readonly property Compositor compositor: Compositor { service: root }
+
+  // --- actions -------------------------------------------------------------
+
+  // What a key, a place in the radial menu or `omabento run` sets off; see
+  // core/Actions.js.
+  function action(id) {
+    var found = Actions.find(id)
+    return found && (!found.tool || toolEnabled(found.tool)) ? found : null
+  }
+  function actionName(id) {
+    var found = Actions.find(id)
+    return !found ? String(id) : found.key !== "" ? t(found.key) : found.detail
+  }
+
+  // `held`: the key that did it is still down, and tells when it is up.
+  function perform(id, held) {
+    var found = action(id)
+    if (!found) return false
+    if (found.page) return toggle(found.page)
+    if (found.lua) run(["hyprctl", "eval", found.lua])
+    else if (found.command) run(found.command)
+    else if (id === "box") return toggle("home")
+    else if (id === "switcher" && switcher) switcher.step(1, held === true)
+    else if (id === "radial" && radial) radial.toggle(held === true)
+    else if (id === "shelf" && shelf) shelf.toggle()
+    else if (id === "wipe" && wipe) wipe.start(0)
+    else if (id === "timer.toggle" && timer) timer.command("toggle", "-")
+    else return false
+    return true
+  }
+
+  // --- programs ------------------------------------------------------------
+
+  // The desktop entry of a window's class, which is not always spelled alike.
+  function program(appId) { return appId ? DesktopEntries.heuristicLookup(appId) : null }
+  function programName(appId) {
+    var entry = program(appId)
+    return entry && entry.name ? entry.name : String(appId || "")
+  }
+  function programIcon(appId) {
+    var entry = program(appId)
+    return Quickshell.iconPath(entry && entry.icon ? entry.icon : String(appId || ""), true)
   }
 
   // --- the panel -----------------------------------------------------------
@@ -223,6 +275,14 @@ Item {
 
     function shelf(command: string, argument: string): string {
       return root.shelf ? root.shelf.command(command, argument) : "error: the shelf is switched off"
+    }
+
+    function act(id: string): string {
+      return root.perform(id, false) ? "ok" : "error: no such action, or its tool is switched off"
+    }
+
+    function actions(): string {
+      return JSON.stringify(Actions.choices(root.toolEnabled).map(function(action) { return { id: action.id, name: root.actionName(action.id) } }))
     }
 
     function clean(text: string): string {

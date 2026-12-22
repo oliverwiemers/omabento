@@ -6,6 +6,7 @@ const load = require("./load.js")
 
 const root = path.join(__dirname, "..")
 const Registry = load("core/Registry.js")
+const Actions = load("core/Actions.js")
 const catalog = code => JSON.parse(fs.readFileSync(path.join(root, "i18n", `${code}.json`), "utf8"))
 const english = catalog("en")
 const languages = fs.readdirSync(path.join(root, "i18n")).map(file => file.replace(".json", ""))
@@ -28,13 +29,16 @@ const built = [
   ...["trash", "uninstalled", "packages", "journal", "cache"].map(kind => `cleanup.${kind}About`),
   ...["settings", "cache", "data"].map(kind => `uninstall.kind.${kind}`),
   ...["omarchy", "system"].map(guard => `uninstall.guard.${guard}`),
-  "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local", "shelf.kind.link", "shelf.kind.text"
+  ...Actions.ACTIONS.map(action => `action.${action.id}`),
+  ...["274", "275", "276", "other"].map(button => `keys.button.${button}`),
+  ...["unknown", "plain", "click"].map(error => `keys.error.${error}`),
+  "guard.twice", "guard.hold", "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local", "shelf.kind.link", "shelf.kind.text"
 ]
 
 test("every string used is in the English catalog, and none is left over", () => {
   const prefixes = [...new Set(Object.keys(english).map(key => key.split(".")[0]))].join("|")
   const written = [...sources().matchAll(new RegExp(`"((?:${prefixes})\\.[A-Za-z.]*[A-Za-z])"`, "g"))].map(match => match[1])
-  const used = new Set([...written, ...built])
+  const used = new Set([...written.filter(key => !Actions.find(key)), ...built])
   assert.deepEqual([...used].filter(key => !(key in english)), [])
   assert.deepEqual(Object.keys(english).filter(key => !used.has(key)), [])
 })
