@@ -1,0 +1,108 @@
+#!/bin/bash
+
+# The command side of Omabento. Everything happens in the running Omarchy
+# shell, so the panel and this always agree.
+
+set -o pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: omabento [command]
+
+  open [page]            Open the box, a tool, or the settings
+  toggle [page]          The same, or close it when it is open there
+  close
+
+  timer <length> [name]  Start a timer: omabento timer 10 Tea
+  timer pomodoro         Start a round of work
+  timer stopwatch
+  timer pause | resume | toggle | skip | stop
+  timer                  What it says now
+
+  note [text]            Keep a note; reads standard input without a text
+  clean [link]           Print a link without its tracking; without a link,
+                         clean the one on the clipboard
+  snippet [name]         Paste a snippet into the focused window; without a
+                         name, pick one
+
+  tools                  The tools, and whether they are on
+  enable <tool>
+  disable <tool>
+
+Pages: home, settings, timer, notes, snippets, links, processes, ports
+USAGE
+}
+
+die() {
+  echo "omabento: $1" >&2
+  exit "${2:-1}"
+}
+
+command -v omarchy-shell >/dev/null || die "omarchy-shell not found; Omabento needs Omarchy"
+
+# Calls Omabento in the shell. Its answers start with "error: " when it could
+# not do what it was asked.
+ask() {
+  local answer
+  if ! answer=$(omarchy-shell omabento "$@" 2>&1); then
+    case $answer in
+    "Target not found.") die "not running. Is the plugin on? omarchy plugin list" ;;
+    *) die "${answer:-no answer from the shell}" ;;
+    esac
+  fi
+  [[ $answer != "error: "* ]] || die "${answer#error: }"
+  printf '%s\n' "$answer"
+}
+
+quietly() { ask "$@" >/dev/null; }
+
+command=${1:-open}
+(($# == 0)) || shift
+
+case $command in
+open | toggle) quietly "$command" "${1:-home}" ;;
+close) quietly close ;;
+timer)
+  case ${1:-status} in
+  status | pomodoro | stopwatch | pause | resume | toggle | skip | stop)
+    (($# <= 1)) || die "timer $1 takes nothing more" 2
+    ask timer "${1:-status}" "-"
+    ;;
+  *) ask timer start "$*" ;;
+  esac
+  ;;
+note)
+  if (($# > 0)); then
+    text=$*
+  else
+    [[ ! -t 0 ]] || echo "Write the note, then press Ctrl+D." >&2
+    text=$(cat)
+  fi
+  # As an argument, a longer one wouldn't reach the shell.
+  ((${#text} <= 100000)) || die "that is too long for a note"
+  [[ -n ${text//[[:space:]]/} ]] || die "nothing to note"
+  quietly note "$text"
+  ;;
+clean)
+  if (($# > 0)); then ask clean "$1"; else quietly cleanClipboard; fi
+  ;;
+snippet)
+  if (($# > 0)); then quietly snippet "$*"; else quietly open snippets; fi
+  ;;
+tools)
+  answer=$(ask tools) || exit
+  jq -r '.[] | [(if .enabled then "on" else "off" end), .id, .name] | @tsv' <<<"$answer"
+  ;;
+enable | disable)
+  (($# == 1)) || die "which tool? omabento tools lists them" 2
+  if [[ $command == enable ]]; then quietly setTool "$1" true; else quietly setTool "$1" false; fi
+  ;;
+version | --version)
+  jq -r '"Omabento " + .version' "$(dirname "$(realpath "$0")")/../manifest.json"
+  ;;
+help | --help | -h) usage ;;
+*)
+  usage >&2
+  exit 2
+  ;;
+esac

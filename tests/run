@@ -1,0 +1,42 @@
+#!/bin/bash
+
+# Every check that needs no running desktop, all at the same time.
+# Needs node, python3 and jq; shellcheck and Omarchy are used when they are here.
+
+cd "$(dirname "$0")/.." || exit 1
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+names=()
+start() {
+  names+=("$1")
+  ("${@:2}" >"$work/$1.log" 2>&1; echo $? >"$work/$1.exit") &
+}
+
+start models node --test tests/*.test.js
+start helper python3 tests/test_helper.py
+start command tests/test_cli.sh
+command -v shellcheck >/dev/null && start shellcheck shellcheck --severity=warning bin/omabento libexec/clipboard.sh dev/look tests/run tests/test_*.sh
+command -v omarchy-plugin-validate >/dev/null && start manifest omarchy-plugin-validate .
+if [[ -d ${OMARCHY_PATH:-/usr/share/omarchy}/shell ]] && command -v quickshell >/dev/null; then
+  start look dev/look --out "$work/look"
+  for page in tests/pages/*.json; do
+    page=$(basename "$page" .json)
+    start "page-$page" tests/test_pages.sh "$page"
+  done
+fi
+if command -v sway >/dev/null && command -v foot >/dev/null && command -v wtype >/dev/null; then
+  start clipboard tests/test_paste.sh
+fi
+wait
+
+failed=0
+for name in "${names[@]}"; do
+  if [[ $(<"$work/$name.exit") == 0 ]]; then
+    echo "ok      $name"
+  else
+    echo "FAILED  $name"
+    tail -n 40 "$work/$name.log"
+    failed=1
+  fi
+done
+exit $failed

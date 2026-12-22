@@ -1,0 +1,4 @@
+{ "version": 1, "snippets": [
+  { "id": "a", "name": "Signature", "text": "Kind regards\nAlex" },
+  { "id": "b", "name": "Meeting notes", "text": "## {date:yyyy-MM-dd}\n\nPresent:\nDecisions:" },
+  { "id": "c", "name": "Quote the clipboard", "text": "> {clipboard}" } ] }

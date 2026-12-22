@@ -1,0 +1,4 @@
+clipboard: Welt
+clipboard: Hallo Welt, im Jahr (sensitive)
+hyprctl dispatch o.universal_paste with Hallo Welt, im Jahr
+clipboard: Welt

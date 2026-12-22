@@ -1,0 +1,13 @@
+[
+  {"page": "notes", "keys": "<Ctrl+n>", "shoot": false},
+  {"keys": "Einkauf<Return>Milch", "wait": 800, "shoot": false},
+  {"do": "return [view.editing, service.notes.dirty]", "expect": [true, false], "shoot": false},
+  {"keys": " und Brot<Escape><Ctrl+n>Zweite<Escape>", "wait": 500, "shoot": false},
+  {"do": "return service.notes.list.map(n=>n.title+'|'+n.excerpt).sort()", "expect": ["Einkauf|Milch und Brot", "Zweite|"], "shoot": false},
+  {"keys": "einkauf", "shoot": false},
+  {"keys": "<Return>", "do": "return service.notes.text", "expect": "Einkauf\nMilch und Brot", "shoot": false},
+  {"keys": "<Escape>", "wait": 400, "shoot": false},
+  {"keys": "<Delete><Return>", "wait": 500, "shoot": false},
+  {"do": "service.notes.add('von aussen'); service.notes.add('gleich danach')", "wait": 500, "shoot": false},
+  {"do": "return service.notes.list.map(n=>n.title).sort()", "expect": ["Zweite", "gleich danach", "von aussen"], "shoot": false}
+]

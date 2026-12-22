@@ -1,0 +1,14 @@
+[
+  {"page": "timer", "keys": "abc<Return>", "do": "return [view.rejected, service.timer.active]", "expect": [true, false], "shoot": false},
+  {"keys": "<Ctrl+a>10 Tea & b<Return>", "do": "return service.timer.summary", "expect": "Timer · 10:00 · Tea & b", "shoot": false},
+  {"keys": "<Space>+", "do": "return service.timer.clock.status", "expect": "paused", "shoot": false},
+  {"page": "home", "keys": "1", "do": "return hub.page", "expect": "timer", "shoot": false},
+  {"keys": "s", "do": "return service.timer.active", "expect": false, "shoot": false},
+  {"do": "view.chosenMode='pomodoro'; hub.focusPage()", "shoot": false},
+  {"keys": "<Return>", "do": "return service.timer.summary", "expect": "Work · 25:00", "shoot": false},
+  {"keys": "n", "do": "return service.timer.summary", "expect": "Break · 5:00", "shoot": false},
+  {"keys": "s", "shoot": false},
+  {"do": "return service.timer.command('start','2s Ei')", "expect": "Timer · 0:02 · Ei", "wait": 2400, "shoot": false},
+  {"do": "return service.timer.active", "expect": false, "shoot": false},
+  {"keys": "<Escape>", "do": "return hub.page", "expect": "home", "shoot": false}
+]

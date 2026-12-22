@@ -1,5 +1,143 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Omabento
 
-# menu-bar
+A bento box of small tools behind one icon in the [Omarchy](https://omarchy.org)
+bar. Pick the compartments you want; the rest stays switched off and isn't
+loaded.
 
-Created in [T3 Code](https://t3.codes).
+![Omabento's box, a pomodoro, notes, snippets and the link cleaner](preview.png)
+
+| Tool | What it does |
+| --- | --- |
+| **Timer** | Countdown with a name (`10 Tea`, `1h30`, `4:30`), pomodoro and stopwatch. The time left shows in the bar, and a running clock survives a restart of the shell. |
+| **Notes** | Quick notes that save themselves, one Markdown file each. |
+| **Snippets** | Text you paste again and again, with `{date}`, `{time}`, `{datetime}`, `{clipboard}` and formats such as `{date:yyyy-MM-dd}`. Your clipboard is put back afterwards. |
+| **Links** | Takes tracking parameters and redirects off web links: once, or on every link you copy. |
+| **Processes** | Find a process by name, PID or command, and end it, alone or with its children. |
+| **Ports** | What listens on which port and who can reach it; open it in the browser or end it. |
+
+Underneath are Omarchy's own clipboard history, screenshot, screen recording,
+text and QR capture, color picker, stay awake and night light.
+
+It follows the Omarchy theme and language (English and German) and works on
+several monitors.
+
+## Requirements
+
+Omarchy 4.6 or later with the Omarchy shell. Everything Omabento calls comes
+with Omarchy.
+
+## Install
+
+```bash
+omarchy plugin add https://github.com/oliverwiemers/menu-bar.git --enable
+```
+
+For the `omabento` command, link it onto your `PATH`:
+
+```bash
+ln -s ~/.config/omarchy/plugins/io.github.oliverwiemers.omabento/bin/omabento ~/.local/bin/
+```
+
+## Keyboard
+
+Everything works without the mouse. In the box, the arrow keys and Enter open a
+tool, `1` to `6` open one directly, and `S` opens the settings. In a list, type to
+search; Enter opens or acts, Delete removes, and Escape goes back. Ending and
+deleting always take a second press.
+
+| Where | Keys |
+| --- | --- |
+| Timer | Space pauses, `+` and `-` change it by a minute, `N` skips, `S` stops |
+| Notes | Ctrl+N writes a new one |
+| Snippets | Ctrl+N new, Ctrl+E edit, Ctrl+S save |
+
+A right click on the bar icon pauses and resumes a running clock.
+
+To open Omabento with a key, add a line to `~/.config/hypr/bindings.lua`, with a
+combination that is free on your machine:
+
+```lua
+o.bind("SUPER + ALT + B", "Omabento", "omabento toggle")
+o.bind("SUPER + ALT + N", "New note", "omabento toggle notes")
+```
+
+## Command
+
+```bash
+omabento toggle snippets      # open or close a tool
+omabento timer 10 Tea         # also: pomodoro, stopwatch, pause, resume, skip, stop
+omabento note "Buy tofu"      # or pipe text into it
+omabento clean "https://example.org/?id=1&utm_source=x"
+omabento snippet Signature    # paste it into the focused window
+omabento disable ports
+omabento help
+```
+
+## Files
+
+| Path | Holds |
+| --- | --- |
+| `~/.config/omabento/config.json` | Settings and which tools are on |
+| `~/.config/omabento/snippets.json` | Snippets |
+| `~/.local/share/omabento/notes/` | Notes |
+| `~/.local/state/omabento/timer.json` | The running clock |
+
+All of them can be edited by hand; changes are picked up at once. A file that
+can't be read is reported and left alone, never overwritten.
+
+## Privacy and safety
+
+- Omabento makes no network requests.
+- It watches the clipboard only while "Clean every copied link" is on, and never
+  reads what a password manager has marked as secret.
+- A snippet passes through the clipboard marked as sensitive, so it stays out of
+  the clipboard history.
+- Ending a process checks that it is still the one you picked. Processes your
+  session needs can't be ended from here, and another user's asks for your
+  password.
+- Deleted notes go to the trash.
+
+## Known limits
+
+- Snippets are picked from a list, not expanded while typing. Wayland doesn't let
+  a program read other windows' keys; [espanso](https://espanso.org) does that
+  with a service of its own.
+- Another user's ports show the service's name but not its process.
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.oliverwiemers.omabento
+rm ~/.local/bin/omabento
+```
+
+Your notes and settings stay until you delete the folders above.
+
+## Development
+
+```bash
+tests/run                     # every check, in parallel
+dev/look timer notes          # draw pages into ./look without touching the shell
+```
+
+`dev/look` puts stand-ins in place of the clipboard, notifications and everything
+else that would reach your desktop. A tool is a folder in `tools/` and an entry in
+`core/Registry.js`. Its logic lives in `Model.js`, without QML, so it can be
+tested with Node.
+
+The shell follows a plugin that is linked from elsewhere only when the link
+changes, so link it again to load your edits:
+
+```bash
+ln -sfn "$PWD" ~/.config/omarchy/plugins/io.github.oliverwiemers.omabento
+```
+
+## Credits
+
+The idea of one icon with many small tools comes from
+[Vorssaint](https://vorssaint.com), a toolkit for macOS. Omabento is written from
+scratch for Omarchy and shares no code with it, nor is it affiliated.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,4 @@
+[ {"shoot":false,"do":"service.timer.startPomodoro()","wait":1500},
+  {"page":"home","name":"1"}, {"page":"timer","name":"2"},
+  {"page":"notes","name":"3","wait":500}, {"page":"snippets","name":"4","wait":400},
+  {"page":"links","keys":"https://www.example.org/article?id=42&utm_source=newsletter&fbclid=IwAR0","name":"5"} ]

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.oliverwiemers.omabento",
+  "name": "Omabento",
+  "version": "0.1.0",
+  "author": "oliverwiemers",
+  "license": "MIT",
+  "description": "A bento box of small tools behind one bar icon: timer and pomodoro, notes, process and port managers, link cleaner and text snippets. Switch on only what you use.",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Omabento",
+    "description": "Timer, notes, processes, ports, link cleaner and snippets behind one icon",
+    "category": "Tools",
+    "aliases": ["omabento", "bento", "toolbox", "timer", "pomodoro", "stopwatch", "notes", "processes", "ports", "links", "snippets"],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -1,0 +1,51 @@
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+const load = require("./load.js")
+
+const root = path.join(__dirname, "..")
+const Registry = load("core/Registry.js")
+const catalog = code => JSON.parse(fs.readFileSync(path.join(root, "i18n", `${code}.json`), "utf8"))
+const english = catalog("en")
+const languages = fs.readdirSync(path.join(root, "i18n")).map(file => file.replace(".json", ""))
+
+function sources() {
+  return fs.readdirSync(root, { recursive: true })
+    .filter(file => /\.(qml|js)$/.test(file) && !/^(tests|dev|\.git)\//.test(file))
+    .map(file => fs.readFileSync(path.join(root, file), "utf8")).join("\n")
+}
+
+// Keys put together at run time.
+const built = [
+  ...Registry.TOOLS.flatMap(tool => [`tool.${tool.id}.name`, `tool.${tool.id}.about`]),
+  ...Registry.SHORTCUTS.map(shortcut => `shortcut.${shortcut.id}`),
+  ...["timer", "pomodoro", "stopwatch"].map(mode => `timer.mode.${mode}`),
+  ...["work", "break", "longBreak"].map(phase => `timer.phase.${phase}`),
+  ...["workMinutes", "breakMinutes", "longBreakMinutes", "rounds"].map(key => `timer.${key}`),
+  "processes.cpu", "processes.memory", "ports.scope.all", "ports.scope.local"
+]
+
+test("every string used is in the English catalog, and none is left over", () => {
+  const prefixes = [...new Set(Object.keys(english).map(key => key.split(".")[0]))].join("|")
+  const written = [...sources().matchAll(new RegExp(`"((?:${prefixes})\\.[A-Za-z.]*[A-Za-z])"`, "g"))].map(match => match[1])
+  const used = new Set([...written, ...built])
+  assert.deepEqual([...used].filter(key => !(key in english)), [])
+  assert.deepEqual(Object.keys(english).filter(key => !used.has(key)), [])
+})
+
+test("the catalogs match: keys, plurals and placeholders", () => {
+  const forms = value => typeof value === "string" ? [value] : Object.values(value)
+  const holes = text => [...new Set(text.match(/%\d/g) || [])].sort().join()
+  for (const code of languages) {
+    const strings = catalog(code)
+    assert.deepEqual(Object.keys(strings), Object.keys(english), code)
+    for (const key of Object.keys(english)) {
+      assert.equal(typeof strings[key], typeof english[key], `${code} ${key}`)
+      for (const text of forms(strings[key])) {
+        assert.notEqual(text.trim(), "", `${code} ${key}`)
+        assert.equal(holes(text), holes(forms(english[key])[0]), `${code} ${key}`)
+      }
+    }
+  }
+})

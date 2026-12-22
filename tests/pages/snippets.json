@@ -1,0 +1,13 @@
+[
+  {"page": "snippets", "keys": "<Ctrl+n>", "shoot": false},
+  {"keys": "Gruss<Tab>Hallo {clipboard}, {date:'im Jahr'}<Ctrl+s>", "shoot": false},
+  {"keys": "<Ctrl+n>Mail<Return>me@example.org<Ctrl+Return>", "do": "return service.snippets.list.map(n=>n.name)", "expect": ["Gruss", "Mail"], "shoot": false},
+  {"keys": "gru", "do": "service.links.copy('Welt')", "shoot": false},
+  {"keys": "<Return>", "wait": 1500, "shoot": false},
+  {"keys": "<Ctrl+a><Delete>", "shoot": false},
+  {"keys": "<Ctrl+e>", "do": "return view.editing", "expect": true, "shoot": false},
+  {"keys": "<Escape>", "do": "return view.editing", "expect": false, "shoot": false},
+  {"keys": "<Delete><Right><Return>", "do": "return service.snippets.list.length", "expect": 2, "shoot": false},
+  {"keys": "<Delete><Return>", "shoot": false},
+  {"do": "return service.snippets.list.map(n=>n.name)", "expect": ["Mail"], "shoot": false}
+]

@@ -1,0 +1,10 @@
+[
+  {"page": "processes", "wait": 900, "shoot": false},
+  {"keys": "omabento-probe<Return>", "do": "return view.processes.filter(p=>/^sleep .*omabento-probe|^omabento-probe/.test(p.command)).length", "expect": 1, "shoot": false},
+  {"keys": "<Return>", "wait": 2600, "shoot": false},
+  {"do": "return view.processes.filter(p=>/^omabento-probe/.test(p.command)).length", "expect": 0, "shoot": false},
+  {"keys": "<Escape>", "shoot": false},
+  {"do": "service.setValue('processes','sort','memory')", "shoot": false},
+  {"do": "return [hub.page, view.sort]", "expect": ["processes", "memory"], "shoot": false},
+  {"keys": "<Escape>", "do": "return hub.page", "expect": "home", "shoot": false}
+]

@@ -1,0 +1,203 @@
+#!/bin/bash
+
+# Draws Omabento's pages with the current theme and saves them as pictures,
+# without touching the running shell, the user's notes and settings, or the
+# clipboard: stand-ins take the place of what would, and print their calls.
+#
+#   dev/look [--out DIR] [--language CODE] [--script FILE] [page...]
+#
+# Pages are home, settings and the tools' ids; all of them by default. A
+# script is a JSON list of steps, as in dev/preview.json and tests/pages/:
+#   page     open this page first
+#   keys     then type this: "10 Tea<Return>", "<Ctrl+n>"
+#   do       then run this JavaScript, with service, hub, view and a TestCase,
+#            test, in scope
+#   expect   what `do` should return; without it, that is printed
+#   wait     milliseconds until the picture, 300 by default
+#   name     what to call the picture; "shoot": false takes none
+#
+# $OMABENTO_FIXTURES is a folder whose config/, data/ and state/ the pages
+# start from. preview.png is made of
+#   OMABENTO_FIXTURES=dev/fixtures dev/look --language en --script dev/preview.json
+
+set -uo pipefail
+here=$(realpath "$(dirname "$0")/..")
+omarchy=${OMARCHY_PATH:-/usr/share/omarchy}
+out=$PWD/look
+language=""
+script=""
+pages=()
+while (($#)); do
+  case $1 in
+  --out) out=$2; shift 2 ;;
+  --language) language=$2; shift 2 ;;
+  --script) script=$2; shift 2 ;;
+  -*) sed -n '3,24s/^# \?//p' "$0" >&2; exit 2 ;;
+  *) pages+=("$1"); shift ;;
+  esac
+done
+((${#pages[@]})) || pages=(home settings timer notes snippets links processes ports)
+mkdir -p "$out"
+out=$(realpath "$out")
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/shell" "$work/home/config" "$work/home/data" "$work/home/state"
+for item in "$omarchy"/shell/*; do
+  [[ $(basename "$item") == shell.qml ]] || ln -s "$item" "$work/shell/"
+done
+[[ -d ${OMABENTO_FIXTURES:-} ]] && cp -a "$OMABENTO_FIXTURES/." "$work/home/"
+
+mkdir -p "$work/bin" "$work/clipboard"
+stand_in() { printf '#!/bin/bash\n%s\n' "$(cat)" >"$work/bin/$1"; chmod +x "$work/bin/$1"; }
+stand_in wl-copy <<'SH'
+type=text/plain
+while (($#)); do
+  case $1 in
+  --type) type=$2; shift ;;
+  --sensitive) sensitive=1 ;;
+  --clear) rm -f "$LOOK_WORK"/clipboard/*; echo "clipboard cleared" >>"$LOOK_WORK/calls"; exit ;;
+  esac
+  shift
+done
+cat >"$LOOK_WORK/clipboard/next"
+mv "$LOOK_WORK/clipboard/next" "$LOOK_WORK/clipboard/data"
+{ echo "$type"; [[ -z ${sensitive:-} ]] || echo x-kde-passwordManagerHint; } >"$LOOK_WORK/clipboard/types"
+echo "clipboard: $(head -c 300 "$LOOK_WORK/clipboard/data")${sensitive:+ (sensitive)}" >>"$LOOK_WORK/calls"
+SH
+stand_in wl-paste <<'SH'
+data=$LOOK_WORK/clipboard/data
+while (($#)); do
+  case $1 in
+  --list-types) exec cat "$LOOK_WORK/clipboard/types" ;;
+  --type) shift ;;
+  --watch) shift
+    while :; do
+      now=$(stat -c %y "$data" 2>/dev/null)
+      [[ $now == "${seen:-}" ]] || "$@" <"$data"
+      seen=$now
+      sleep 0.05
+    done ;;
+  esac
+  shift
+done
+exec cat "$data"
+SH
+stand_in hyprctl <<<'echo "hyprctl $* with $(cat "$LOOK_WORK/clipboard/data")" >>"$LOOK_WORK/calls"'
+stand_in gio <<<'echo "gio $*" >>"$LOOK_WORK/calls"; rm -f -- "${@: -1}"'
+# Whatever a shortcut could start on the real desktop, too.
+for name in $(grep -ohE '\b(omarchy(-[a-z]+)+|hyprpicker|pkill|pw-play)\b' -r "$here" --include='*.js' --include='*.qml' | sort -u); do
+  stand_in "$name" <<<"echo \"$name \$*\" >>\"\$LOOK_WORK/calls\""
+done
+export LOOK_WORK=$work PATH=$work/bin:$PATH WAYLAND_DISPLAY=none DISPLAY="" HYPRLAND_INSTANCE_SIGNATURE=""
+
+if [[ -n $script ]]; then
+  steps=$(jq -c . "$script") || exit 2
+else
+  steps=$(printf '%s\n' "${pages[@]}" | jq -Rnc '[inputs | {page: .}]')
+fi
+
+cat >"$work/shell/shell.qml" <<QML
+import QtQuick
+import QtTest
+import Quickshell
+import qs.Commons
+import qs.Commons as Commons
+import "file://$here" as Omabento
+
+ShellRoot {
+  id: root
+  property var steps: $steps
+  property int at: -1
+
+  FloatingWindow {
+    implicitWidth: Style.space(420)
+    implicitHeight: 900
+    color: "transparent"
+    Rectangle {
+      id: frame
+      width: Style.space(420)
+      height: hub.implicitHeight + Style.spacing.popupPadding * 2
+      color: Commons.Color.popups.background
+      Omabento.Hub {
+        id: hub
+        anchors.fill: parent
+        anchors.margins: Style.spacing.popupPadding
+        service: service
+        active: true
+        onCloseRequested: console.log("LOOK_RESULT closed")
+      }
+    }
+    TestCase { id: test; when: false; width: 1; height: 1 }
+  }
+  Omabento.Service { id: service }
+
+  // "abc<Down><Ctrl+n>"
+  function type(keys) {
+    var parts = keys.match(/<[^>]+>|[^<]/g) || []
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i]
+      if (part.length === 1) { test.keyClick(part); continue }
+      var names = part.slice(1, -1).split("+")
+      var name = names.pop()
+      var modifiers = 0
+      if (names.indexOf("Ctrl") !== -1) modifiers |= Qt.ControlModifier
+      if (names.indexOf("Shift") !== -1) modifiers |= Qt.ShiftModifier
+      test.keyClick(Qt["Key_" + (name.length === 1 ? name.toUpperCase() : name)], modifiers)
+    }
+  }
+
+  function next() {
+    at++
+    if (at >= steps.length) { console.log("LOOK_DONE"); Qt.quit(); return }
+    var step = steps[at]
+    if (step.page) hub.show(step.page)
+    act.restart()
+  }
+  Timer { id: act; interval: 150; onTriggered: {
+    var step = root.steps[root.at]
+    if (step.keys) root.type(step.keys)
+    if (step.do) {
+      try {
+        var result = new Function("service", "hub", "view", "test", step.do)(service, hub, hub.view, test)
+        if (step.expect === undefined) {
+          if (result !== undefined) console.log("LOOK_RESULT " + JSON.stringify(result))
+        } else if (JSON.stringify(result) !== JSON.stringify(step.expect))
+          console.log("LOOK_ERROR step " + root.at + ": expected " + JSON.stringify(step.expect) + ", got " + JSON.stringify(result))
+      } catch (error) { console.log("LOOK_ERROR " + error) }
+    }
+    shoot.interval = step.wait || 300
+    shoot.restart()
+  } }
+  Timer { id: shoot; onTriggered: {
+    var step = root.steps[root.at]
+    var name = step.name || step.page || "step-" + root.at
+    if (step.shoot === false) { root.next(); return }
+    frame.grabToImage(function(result) {
+      result.saveToFile("$out/" + name + ".png")
+      console.log("LOOK_SAVED $out/" + name + ".png")
+      root.next()
+    })
+  } }
+  Component.onCompleted: next()
+}
+QML
+
+export XDG_CONFIG_HOME=$work/home/config XDG_DATA_HOME=$work/home/data XDG_STATE_HOME=$work/home/state
+# The theme and the language still come from the real config.
+mkdir -p "$XDG_CONFIG_HOME"
+ln -s "$HOME/.config/omarchy" "$XDG_CONFIG_HOME/omarchy"
+ln -s "$HOME/.local/state/omarchy" "$XDG_STATE_HOME/omarchy"
+if [[ -n $language ]]; then
+  echo "$language" >"$work/language"
+  export OMARCHY_LANGUAGE_FILE=$work/language
+fi
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_PLATFORMTHEME="" QT_STYLE_OVERRIDE="" \
+  timeout "${LOOK_TIMEOUT:-60}" quickshell -p "$work/shell" --no-color >"$work/log" 2>&1
+grep -oE 'LOOK_(SAVED|RESULT).*' "$work/log"
+[[ ! -f $work/calls ]] || grep -v '^hyprctl -j' "$work/calls" | sed "s#$work/home#~#g; s/^/LOOK_CALL /"
+[[ -n ${LOOK_KEEP:-} ]] && cp -r "$work/home" "$out/home"
+if grep -E 'WARN|ERROR|LOOK_ERROR' "$work/log" | grep -vE 'WAYLAND_DISPLAY|QT_QPA_PLATFORM|--- WARNING|running wayland|unresolvable import|window masks|toplevel-mapping|HYPRLAND_INSTANCE_SIGNATURE' | grep .; then
+  exit 1
+fi
+grep -q LOOK_DONE "$work/log"

@@ -1,0 +1,14 @@
+[
+  {"page": "home", "do": "test.mouseMove(hub,60,80); test.mouseMove(hub,65,85); test.mouseClick(hub,60,80)", "shoot": false},
+  {"do": "return hub.page", "expect": "timer", "shoot": false},
+  {"do": "test.mouseClick(hub,10,12)", "shoot": false},
+  {"do": "test.mouseClick(hub,378,12)", "shoot": false},
+  {"do": "test.mouseClick(hub,360,58); test.mouseClick(hub,360,108); return hub.page", "expect": "settings", "shoot": false},
+  {"keys": "<Down><Down><Return>", "shoot": false},
+  {"do": "return [service.enabledTools.map(t=>t.id), Object.keys(service.toolServices)]", "expect": [["links", "processes", "ports"], ["links"]], "shoot": false},
+  {"do": "hub.show('timer'); return hub.page", "expect": "home", "shoot": false},
+  {"keys": "4", "shoot": false},
+  {"do": "return hub.page", "expect": "home", "shoot": false},
+  {"keys": "3", "shoot": false},
+  {"do": "return hub.page", "expect": "ports", "shoot": false}
+]
