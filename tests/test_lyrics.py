@@ -13,6 +13,7 @@ import urllib.parse
 from unittest import mock
 
 PROGRAM = pathlib.Path(__file__).parent.parent / "libexec" / "lyrics.py"
+VERSION = json.loads((PROGRAM.parent.parent / "manifest.json").read_text())["version"]
 spec = importlib.util.spec_from_file_location("lyrics", PROGRAM)
 lyrics = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lyrics)
@@ -77,9 +78,18 @@ class Lyrics(unittest.TestCase):
         self.assertEqual(self.ask(album="Record"), expected)
         self.assertEqual(self.ask(album="Record"), expected)
         self.assertEqual(Server.asked, [("/api/get", {"track_name": "Song", "artist_name": "Band", "duration": "200", "album_name": "Record"},
-                                         "lyrics-client")])
+                                         f"Omabento {VERSION} (https://github.com/oliverwiemers/omabento)")])
         # The song itself isn't written down in the names of the files.
         self.assertNotIn("Song", "".join(os.listdir(self.cache)))
+
+    def test_says_who_is_asking_without_a_version_too(self):
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = pathlib.Path(folder, "manifest.json")
+            for text in (None, "{", "[]", "{}", '{"version": "1\\r\\nX-More: 1"}'):
+                if text is not None:
+                    manifest.write_text(text)
+                with mock.patch.object(lyrics, "MANIFEST", manifest):
+                    self.assertEqual(lyrics.own_name(), "Omabento (https://github.com/oliverwiemers/omabento)")
 
     def test_falls_back_to_another_edition_of_the_same_length(self):
         Server.answers = {"/api/search": (200, [

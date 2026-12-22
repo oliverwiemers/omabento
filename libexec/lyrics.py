@@ -5,8 +5,8 @@
                seconds; as arguments, any user's ps could read them
 
 The only part of Omabento that goes online, and only once its user has
-switched lyrics on. What it sends are these four things. What comes back is
-kept in ~/.cache/omabento/lyrics, so a song is asked for once.
+switched lyrics on. What it sends are these four things, and that Omabento is
+asking. What comes back is kept in ~/.cache/omabento/lyrics, so a song is asked for once.
 
 Prints {"state": ..., "synced": bool, "lines": [[milliseconds, text], ...]};
 state is found, instrumental, none or offline. Without times, the first of
@@ -19,6 +19,7 @@ import hashlib
 import http.client
 import json
 import os
+import pathlib
 import re
 import signal
 import stat
@@ -30,6 +31,8 @@ import urllib.parse
 import urllib.request
 
 SERVER = "https://lrclib.net"
+HOME = "https://github.com/oliverwiemers/omabento"
+MANIFEST = pathlib.Path(__file__).resolve().parent.parent / "manifest.json"
 TIMEOUT = 8
 # For all of it: a server that sends a byte now and then is never late.
 DEADLINE = 25
@@ -70,10 +73,21 @@ def tidy(title, artist):
     return plain, who
 
 
+def own_name():
+    """Who is asking: lrclib.net wishes for a name, a version and an address."""
+    try:
+        version = str(json.loads(MANIFEST.read_text(encoding="utf-8"))["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        version = ""
+    if not re.fullmatch(r"[0-9.]{1,20}", version):
+        return f"Omabento ({HOME})"
+    return f"Omabento {version} ({HOME})"
+
+
 def fetch(path, query):
     """The answer to one question, or None if there is none."""
     url = f"{SERVER}{path}?{urllib.parse.urlencode(query)}"
-    request = urllib.request.Request(url, headers={"User-Agent": "lyrics-client", "Accept": "application/json"})
+    request = urllib.request.Request(url, headers={"User-Agent": own_name(), "Accept": "application/json"})
     try:
         with urllib.request.build_opener(NoRedirect).open(request, timeout=TIMEOUT) as answer:
             body = answer.read(MAX_ANSWER + 1)

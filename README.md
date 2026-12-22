@@ -130,8 +130,9 @@ snippets with a mistake in them are reported and left alone, never overwritten.
 - Omabento goes online for one thing only, the lyrics, and not before you switch
   them on. While the Music page is open or the bar shows the song, title, artist,
   album and length of what plays go to [lrclib.net](https://lrclib.net), videos in
-  the browser included. What comes back is kept, so a song is asked for once, and one
-  without lyrics again after a week.
+  the browser included, along with Omabento's own name, version and address. What
+  comes back is kept, so a song is asked for once, and one without lyrics again after
+  a week.
 - Covers are shown only when they are on this computer. ImageMagick makes them and the
   shelf's previews small, outside the shell and with little memory and time, as a
   picture can be made to choke whatever opens it.

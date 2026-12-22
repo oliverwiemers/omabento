@@ -290,9 +290,8 @@ Gelernt in Phase 1:
   Ausgabe über die Zeit, kein Spektrum: Mehr gibt Quickshell nicht her.
 - **Liedtexte:** `libexec/lyrics.py` ist das einzige Stück, das ins Netz geht, nur zu
   lrclib.net und ab Werk aus. Es fragt nur nach Liedern (mit Interpret, 30 Sekunden
-  bis 20 Minuten), folgt keiner Umleitung und merkt sich die Antwort. Der User-Agent
-  ist neutral; zur Veröffentlichung kann dort Name und Adresse des Projekts stehen,
-  worum LRCLIB bittet.
+  bis 20 Minuten), folgt keiner Umleitung und merkt sich die Antwort. Als User-Agent
+  nennt es Name, Version und Adresse des Projekts, worum LRCLIB bittet.
 - **espanso:** Omabento schreibt nur eine eigene Datei mit Treffern. Platzhalter
   werden zu espansos Variablen, Qt-Datumsformate zu denen von strftime. espanso
   kennt unter Wayland die Tastaturbelegung nicht; die Seite nennt die fehlende Zeile,
@@ -354,6 +353,8 @@ Getroffen am 2026-12-21:
    Panels gehören.
 4. Lizenz: MIT.
 
-Offen: Das Repo heißt noch `menu-bar` und ist privat; die `README.md` nennt schon die
-neue Adresse. Zum Veröffentlichen in `omabento` umbenennen, öffentlich stellen,
-private Sicherheitsmeldungen einschalten und Version 0.5.0 markieren.
+Getroffen am 2026-12-22:
+
+5. Das Repo heißt `omabento` und ist öffentlich, mit der ganzen Historie; 0.5.0 ist
+   die erste Version für alle.
+6. Beim Marktplatz wird Omabento später eingereicht.

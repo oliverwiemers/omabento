@@ -13,6 +13,8 @@ The first version for everyone.
 - Changing keys in Tap and hold runs no shell as root any more.
 - What is on its way to the lyrics server is no longer visible in the list of
   processes, and a server that never finishes is given up on.
+- Lyrics are asked for in Omabento's name, with its version and address, as lrclib.net
+  wishes.
 - Keys and the close guard are given back even while Omabento is being removed.
 - `omabento run` does what is listed by `omabento actions` or opens a tool. Commands
   and key presses of your own are for keys and the radial menu only.

@@ -11,21 +11,22 @@ stand_in() { { echo '#!/bin/bash'; cat; } >"$work/bin/$1"; chmod +x "$work/bin/$
 stand_in gdbus <<<'exec cat "$WORK/signals"'
 stand_in bluetoothctl <<'SH'
 case $1 in
-show) echo "	Powered: $(<"$WORK/adapter")" ;;
+show) echo "	Powered: $(<"$WORK/adapter")"; echo >>"$WORK/asked" ;;
 power) [[ $2 == on ]] && echo yes >"$WORK/adapter" || echo no >"$WORK/adapter"; echo "power $2" >>"$WORK/calls" ;;
 esac
 SH
 stand_in systemd-inhibit <<'SH'
-trap 'echo free >"$WORK/lock"' EXIT
-trap exit TERM
+trap 'echo free >"$WORK/lock"; exit' TERM
 echo held >"$WORK/lock"
 sleep 30 &
 wait
+echo free >"$WORK/lock"
 SH
 export PATH=$work/bin:$PATH WORK=$work XDG_RUNTIME_DIR=$work/run
 mkfifo "$work/signals"
 echo yes >"$work/adapter"
 : >"$work/calls"
+: >"$work/asked"
 
 failed=0
 expect() {
@@ -49,6 +50,8 @@ signal true
 expect "off before sleep, which may then go on" no free "power off"
 signal false
 expect "on again afterwards" yes held "power off,power on"
+# Before sleep, and to see whether it is on again: not to be told otherwise now.
+for _ in {1..40}; do (($(wc -l <"$work/asked") < 2)) || break; sleep 0.05; done
 
 echo no >"$work/adapter"
 : >"$work/calls"
