@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.1
+
+- Removing the keys of Tap and hold no longer leaves keyd listed as a failed service.
+
 ## 0.5.0
 
 The first version for everyone.

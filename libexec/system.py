@@ -723,8 +723,11 @@ def in_turn(command, *after):
 # The whole of what runs as root. The file's text comes on standard input.
 KEYD_WRITE = in_turn(["/usr/bin/install", "-D", "-m", "0644", "/dev/stdin", f"{KEYD}/{KEYD_OWN}"],
                      "/usr/bin/systemctl enable keyd.service", "/usr/bin/systemctl restart keyd.service")
-# Without a file there is nothing for the service to do.
-KEYD_REMOVE = in_turn(["/usr/bin/rm", "-f", f"{KEYD}/{KEYD_OWN}"], "/usr/bin/systemctl disable --now keyd.service")
+# Without a file there is nothing for the service to do. keyd ends with an error
+# whenever it is stopped, and would be listed as failed from then on; the "-" is
+# for when it isn't.
+KEYD_REMOVE = in_turn(["/usr/bin/rm", "-f", f"{KEYD}/{KEYD_OWN}"], "/usr/bin/systemctl disable --now keyd.service",
+                      "-/usr/bin/systemctl reset-failed keyd.service")
 
 
 def keyd_apply(words):

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.oliverwiemers.omabento",
   "name": "Omabento",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": "oliverwiemers",
   "license": "MIT",
   "description": "A bento box of small tools behind one bar icon: timer and pomodoro, notes, text snippets, link cleaner, a shelf for files, downloads, process and port managers, cleaning up, uninstalling, audio order, accessory batteries, music with lyrics, mouse buttons and keys, keys that differ when tapped and held, a radial menu, a window switcher, a close guard and a cleaning mode. Switch on only what you use.",

@@ -300,7 +300,7 @@ class Keyd(Home):
         self.assertEqual(system.keyd_state()["rules"], [["capslock", "esc", "control"]])
         system.keyd_apply([])
         self.assertEqual(self.root[1], (system.KEYD_REMOVE, ""))
-        self.assertEqual(self.after(system.KEYD_REMOVE), ["/usr/bin/systemctl disable --now keyd.service"])
+        self.assertEqual(self.after(system.KEYD_REMOVE), ["/usr/bin/systemctl disable --now keyd.service", "-/usr/bin/systemctl reset-failed keyd.service"])
         self.really(system.KEYD_REMOVE, "")
         self.assertEqual(os.listdir(self.etc), [])
 
