@@ -17,6 +17,7 @@ start helper python3 tests/test_helper.py
 start system python3 tests/test_system.py
 start lyrics python3 tests/test_lyrics.py
 start picture python3 tests/test_picture.py
+start private python3 tests/test_private.py
 start capped tests/test_capped.sh
 start link tests/test_command.sh
 start command tests/test_cli.sh

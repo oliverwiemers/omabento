@@ -125,6 +125,10 @@ text in the list of processes. In the box, a note goes straight into its file.
 The first three can be edited by hand; changes are picked up at once. Settings or
 snippets with a mistake in them are reported and left alone, never overwritten.
 
+Settings, snippets, notes, the clock, the shelf, lyrics and the file for espanso can't be
+read by other users of the computer. If one of Omabento's folders is a link you made, who
+may look into the folder behind it is up to you; the files in it are closed all the same.
+
 ## Privacy and safety
 
 - Omabento goes online for one thing only, the lyrics, and not before you switch
@@ -149,6 +153,9 @@ snippets with a mistake in them are reported and left alone, never overwritten.
   home folder that is only the trash and folders directly in `~/.cache`. A cache in
   which a running program has a file open can't be picked. The last two versions of every
   installed package and two weeks of logs stay.
+- A cache or trash folder that is really somewhere else, because it or a folder above it
+  is a link, is left alone, and so is any drive mounted inside. To keep your cache on
+  another drive and still clean it from here, set `XDG_CACHE_HOME` to its place.
 - Uninstalling shows every package that would go, and stops if that has changed by the
   time you confirm. Omarchy's own and those the system needs to start are locked.
   Leftovers go to the trash, and only the ones you leave ticked; what may be your own

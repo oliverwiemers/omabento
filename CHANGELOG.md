@@ -1,5 +1,14 @@
 # Changes
 
+## 0.5.2
+
+- Cleaning up deletes nothing from a cache or trash folder that a link leads to, that
+  belongs to someone else, or that also holds your settings or data. It also stops when
+  the system doesn't say which drives are mounted.
+- Settings, snippets, notes, the shelf and the clock are kept in files and folders only
+  you can read, and so is the file for espanso, from the moment it is made. Those that
+  are there already are closed when Omabento starts.
+
 ## 0.5.1
 
 - Removing the keys of Tap and hold no longer leaves keyd listed as a failed service.

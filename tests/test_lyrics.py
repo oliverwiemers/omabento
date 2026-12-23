@@ -180,6 +180,17 @@ class Lyrics(unittest.TestCase):
             self.assertTrue(kept.is_file() and not kept.is_symlink())
             self.assertEqual(elsewhere.read_text(), '{"state": "found", "lines": []}')
 
+    def test_only_its_own_answers_make_room(self):
+        self.cache.mkdir(parents=True)
+        for name in ("a" * 32 + ".json", "b" * 32 + ".json.x1", "holiday.jpg", "notes.json"):
+            (self.cache / name).write_text("x")
+            os.utime(self.cache / name, (1, 1))
+        Server.answers = {"/api/get": (200, {"plainLyrics": "One"})}
+        with mock.patch.object(lyrics, "MAX_KEPT", 1):
+            self.ask()
+        left = sorted(path.name for path in self.cache.iterdir())
+        self.assertEqual((left[1:], len(left)), (["holiday.jpg", "notes.json"], 3))
+
 
 if __name__ == "__main__":
     unittest.main()

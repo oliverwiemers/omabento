@@ -34,8 +34,16 @@ Item {
 
   function newNote() {
     flush()
-    current = Model.newName(new Date(), names())
+    current = unusedName()
   }
+
+  // Two in one second must not share a file, though neither is listed yet.
+  function unusedName() {
+    var name = Model.newName(new Date(), names().concat(added))
+    added = added.concat([name]).slice(-20)
+    return name
+  }
+  property var added: []
 
   function closeNote() {
     flush()
@@ -62,16 +70,10 @@ Item {
   function add(content) {
     var words = String(content).trim()
     if (words === "") return false
-    // Two in one second must not share a file, though neither is listed yet.
-    var taken = names().concat(added)
-    var name = Model.newName(new Date(), taken)
-    added = added.concat([name]).slice(-20)
-    single.path = folder + "/" + name
+    single.path = folder + "/" + unusedName()
     single.write(words + "\n")
-    refresh()
     return true
   }
-  property var added: []
 
   // To the trash, never gone for good.
   function remove(file) {
@@ -85,8 +87,12 @@ Item {
     trasher.running = true
   }
 
-  StoredFile { id: document; path: root.current !== "" ? root.folder + "/" + root.current : "" }
-  StoredFile { id: single }
+  StoredFile {
+    id: document
+    path: root.current !== "" ? root.folder + "/" + root.current : ""
+    onMade: root.refresh()
+  }
+  StoredFile { id: single; onMade: root.refresh() }
 
   Timer { id: saveSoon; interval: 600; onTriggered: root.flush() }
 
@@ -109,5 +115,8 @@ Item {
     }
   }
 
-  Component.onDestruction: flush()
+  Component.onDestruction: {
+    flush()
+    document.settle()
+  }
 }

@@ -65,11 +65,11 @@ Item {
 
   // A file put into a folder that isn't there yet would go unnoticed, so the
   // folders come first, and reading and watching after them. What is in them is
-  // nobody else's business.
+  // nobody else's business, also when they were there before.
   property bool ready: false
   Process {
     running: true
-    command: ["mkdir", "-p", "-m", "700", "--", root.configDir, root.dataDir, root.stateDir]
+    command: root.program("private.py", ["close", root.configDir, root.dataDir, root.stateDir])
     onExited: root.ready = true
   }
 

@@ -19,6 +19,7 @@ single command through pkexec, and nothing the user can write to runs as root.
 """
 
 import collections
+import contextlib
 import json
 import os
 import re
@@ -140,25 +141,60 @@ def open_paths():
 
 
 def mounts():
-    """(kind, path) for every file system in use."""
+    """(kind, path) for every file system in use, or None when there is no telling."""
+    found = []
     try:
         with open("/proc/self/mountinfo", errors="surrogateescape") as table:
-            lines = table.read().splitlines()
+            for line in table.read().splitlines():
+                before, _, after = line.partition(" - ")
+                path = re.sub(r"\\([0-7]{3})", lambda code: chr(int(code[1], 8)), before.split()[4])
+                found.append((after.split()[0], path))
+    except (OSError, IndexError):
+        return None
+    # There is always one, or nothing could be read.
+    return found or None
+
+
+def holds(folder, path):
+    """Whether path is folder, or somewhere in it."""
+    return path == folder or path.startswith(folder.rstrip("/") + "/")
+
+
+@contextlib.contextmanager
+def opened(folder):
+    """A descriptor for a folder that things may be deleted from, or None.
+
+    It has to be the very folder its name says: not one that a link leads to,
+    not someone else's, and none that holds the home folder, settings or data
+    as well. And without a list of what is mounted, nothing is safe to delete.
+    What is deleted is then reached from the descriptor, so that a folder put
+    in its place meanwhile isn't touched.
+    """
+    home = os.path.realpath(HOME)
+    inside = os.path.relpath(folder, HOME)
+    expected = os.path.normpath(folder if inside.split("/")[0] == ".." else os.path.join(home, inside))
+    others = [HOME, xdg("XDG_CONFIG_HOME", ".config"), xdg("XDG_STATE_HOME", ".local/state"), data_home()]
+    descriptor = None
+    try:
+        descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        safe = (os.readlink(f"/proc/self/fd/{descriptor}") == expected
+                and os.fstat(descriptor).st_uid == os.getuid()
+                and not any(holds(expected, os.path.realpath(other)) for other in others)
+                and mounts() is not None)
     except OSError:
-        return []
-    found = []
-    for line in lines:
-        before, _, after = line.partition(" - ")
-        path = re.sub(r"\\([0-7]{3})", lambda code: chr(int(code[1], 8)), before.split()[4])
-        found.append((after.split()[0], path))
-    return found
+        safe = False
+    try:
+        yield descriptor if safe else None
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
 
 
 def in_use(folder):
     """{entry of folder: a program that has something in it open, or what is mounted there}"""
     prefix = os.path.realpath(folder) + "/"
     users = {}
-    for name, path in [*mounts(), *open_paths()]:
+    for name, path in [*(mounts() or []), *open_paths()]:
         if path.startswith(prefix):
             users.setdefault(path[len(prefix):].split("/")[0], name)
     return users
@@ -180,6 +216,32 @@ def caches():
 
 def trash_folder():
     return os.path.join(data_home(), "Trash")
+
+
+@contextlib.contextmanager
+def trash_part(part, trash):
+    """A descriptor for files or info in the opened trash; None when that isn't a folder of its own."""
+    descriptor = None
+    try:
+        descriptor = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=trash)
+        place = os.readlink(f"/proc/self/fd/{descriptor}")
+        safe = place not in [path for _, path in mounts() or [("", place)]]
+    except OSError:
+        safe = False
+    try:
+        yield descriptor if safe else None
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+def trashed():
+    """How many things are in the trash; 0 when it isn't one to empty."""
+    with opened(trash_folder()) as trash:
+        if trash is None:
+            return 0
+        with trash_part("files", trash) as files:
+            return 0 if files is None else len(os.listdir(files))
 
 
 def cached_packages(options):
@@ -235,13 +297,9 @@ def old_journals():
 
 
 def cleanup():
-    trash = trash_folder()
-    try:
-        count = len(os.listdir(trash + "/files"))
-    except OSError:
-        count = 0
+    count = trashed()
     if count:
-        say({"id": "trash", "size": disk_usage(trash), "count": count})
+        say({"id": "trash", "size": disk_usage(trash_folder()), "count": count})
 
     gone = cached_packages(["-uk0"])
     if gone:
@@ -259,73 +317,107 @@ def cleanup():
     if journals:
         say({"id": "journal", "size": journals, "count": 0})
 
-    users = in_use(cache_home())
-    for name, size in caches():
-        if size >= WORTHWHILE:
-            say({"id": "cache:" + name, "size": size, "count": 0, "by": users.get(name, "")})
+    with opened(cache_home()) as folder:
+        users = in_use(cache_home()) if folder is not None else {}
+        for name, size in caches() if folder is not None else []:
+            if size >= WORTHWHILE:
+                say({"id": "cache:" + name, "size": size, "count": 0, "by": users.get(name, "")})
     say({"done": True})
 
 
-def delete_tree(path):
-    """All of path, also what is marked read-only. True when nothing is left."""
-    if os.path.islink(path) or not os.path.isdir(path):
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
-        return not os.path.lexists(path)
-    real = os.path.realpath(path)
-    if any(mount == real or mount.startswith(real + "/") for _, mount in mounts()):
-        # A drive or a cloud folder: what is on it isn't part of this.
+def look(name, folder):
+    """What is called name in an opened folder, itself and not where it leads; None when nothing is."""
+    try:
+        return os.stat(name, dir_fd=folder, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+
+
+def allow(name, folder):
+    """A folder must be writable to be emptied. Never through a link: that would change something elsewhere."""
+    try:
+        descriptor = os.open(name, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=folder)
+    except OSError:
+        return
+    try:
+        os.chmod(f"/proc/self/fd/{descriptor}", 0o700)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
+
+
+def delete_tree(name, folder):
+    """All of what is called name in an opened folder, also what is marked read-only. True when nothing is left."""
+    try:
+        found = look(name, folder)
+        if found is None:
+            return True
+        if not stat.S_ISDIR(found.st_mode):
+            os.unlink(name, dir_fd=folder)
+            return look(name, folder) is None
+        path = os.path.join(os.readlink(f"/proc/self/fd/{folder}"), name)
+        table = mounts()
+        if table is None or any(holds(path, mount) for _, mount in table):
+            # A drive or a cloud folder: what is on it isn't part of this.
+            return False
+        shutil.rmtree(name, ignore_errors=True, dir_fd=folder)
+        if look(name, folder) is not None:
+            allow(name, folder)
+            for _, inner, _, descriptor in os.fwalk(name, dir_fd=folder):
+                for each in inner:
+                    allow(each, descriptor)
+            shutil.rmtree(name, ignore_errors=True, dir_fd=folder)
+        return look(name, folder) is None
+    except OSError:
         return False
-    shutil.rmtree(path, ignore_errors=True)
-    if os.path.lexists(path):
-        # A folder must be writable to be emptied. Never through a link: that
-        # would change something elsewhere.
-        try:
-            os.chmod(path, 0o700)
-            for folder, inner, _ in os.walk(path):
-                for name in inner:
-                    if not os.path.islink(os.path.join(folder, name)):
-                        os.chmod(os.path.join(folder, name), 0o700)
-        except OSError:
-            pass
-        shutil.rmtree(path, ignore_errors=True)
-    return not os.path.lexists(path)
 
 
 def clean_cache(name):
-    folder = cache_home()
-    path = os.path.join(folder, name)
     # Only what was listed: a folder of its own right inside the cache.
-    if name in ("", ".", "..") or "/" in name or os.path.islink(path) or not os.path.isdir(path):
+    if name in ("", ".", "..") or "/" in name:
         return {"result": "gone"}
-    user = in_use(folder).get(name)
-    if user:
-        return {"result": "busy", "by": user}
-    size = disk_usage(path)
-    if delete_tree(path):
-        return {"result": "ok", "freed": size}
-    return {"result": "partly", "freed": max(0, size - disk_usage(path))}
+    place = cache_home()
+    path = os.path.join(place, name)
+    with opened(place) as folder:
+        if folder is None:
+            return {"result": "failed", "message": place}
+        found = look(name, folder)
+        if found is None or not stat.S_ISDIR(found.st_mode):
+            return {"result": "gone"}
+        user = in_use(place).get(name)
+        if user:
+            return {"result": "busy", "by": user}
+        size = disk_usage(path)
+        if delete_tree(name, folder):
+            return {"result": "ok", "freed": size}
+        return {"result": "partly", "freed": max(0, size - disk_usage(path))}
 
 
 def empty_trash():
-    trash = trash_folder()
-    size = disk_usage(trash)
-    complete = True
-    # The files first: an entry without its file is forgotten, a file without
-    # its entry is still there to be found.
-    for part in ("files", "info"):
-        folder = os.path.join(trash, part)
-        if os.path.islink(folder) or not os.path.isdir(folder):
-            continue
-        for name in os.listdir(folder):
-            complete = delete_tree(os.path.join(folder, name)) and complete
-    try:
-        os.unlink(os.path.join(trash, "directorysizes"))
-    except OSError:
-        pass
-    return {"result": "ok" if complete else "partly", "freed": max(0, size - disk_usage(trash))}
+    place = trash_folder()
+    with opened(place) as trash:
+        if trash is None:
+            return {"result": "failed", "message": place}
+        size = disk_usage(place)
+        complete = True
+        # The files first: an entry without its file is forgotten, a file without
+        # its entry is still there to be found.
+        for part in ("files", "info"):
+            with trash_part(part, trash) as folder:
+                if folder is None:
+                    if look(part, trash) is None:
+                        continue
+                    # What leads elsewhere stays, and so do its entries.
+                    complete = False
+                    break
+                for name in os.listdir(folder):
+                    complete = delete_tree(name, folder) and complete
+        try:
+            os.unlink("directorysizes", dir_fd=trash)
+        except OSError:
+            pass
+        return {"result": "ok" if complete else "partly", "freed": max(0, size - disk_usage(place))}
 
 
 def clean(name):

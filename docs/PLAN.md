@@ -330,6 +330,14 @@ Gelernt in Phase 1:
   #18712, das Säubern von Links als #15232; der Rest gehört nicht in ein vorhandenes
   Panel.
 
+- **Rückmeldung vom Marktplatz (0.5.2):** Die Prüfung durch Menschen fand zwei Punkte.
+  Aufräumen folgte einem Link, wenn `~/.cache` oder der Papierkorb selbst einer war, und
+  hielt eine unlesbare Liste der Laufwerke für eine leere. Jetzt öffnet `opened()` den
+  Ordner, prüft den wirklichen Ort, und gelöscht wird nur von dort aus. Außerdem waren
+  neue Dateien für andere Benutzer lesbar. Quickshell kann keine Dateirechte setzen,
+  behält aber die vorhandener Dateien; deshalb legt `libexec/private.py` neue an und
+  schließt beim Start, was schon da ist. `tests/test_pages.sh` prüft das auf jeder Seite.
+
 ## 8. Risiken
 
 - Die Plugin-Schnittstelle der Shell ist jung und ändert sich mit
@@ -357,4 +365,5 @@ Getroffen am 2026-12-22:
 
 5. Das Repo heißt `omabento` und ist öffentlich, mit der ganzen Historie; 0.5.0 ist
    die erste Version für alle.
-6. Beim Marktplatz wird Omabento später eingereicht.
+6. Beim Marktplatz wurde Omabento mit 0.5.1 eingereicht
+   (omacom/omarchy-plugin-marketplace#19365).

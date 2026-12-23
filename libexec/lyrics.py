@@ -42,6 +42,8 @@ MAX_TEXT = 300
 # Someone may write them down later; until then, once a week is enough.
 ASK_AGAIN = 7 * 86400
 MAX_KEPT = 1000
+# What is kept is named so, with something after it while it is being written.
+OWN = re.compile(r"[0-9a-f]{32}\.json(\.\w+)?$")
 
 NOISE = re.compile(
     r"\s*[(\[][^)\]]*\b(official|lyrics?|video|audio|visuali[sz]er|remaster(ed)?|hd|hq|4k|mv|explicit)\b[^)\]]*[)\]]"
@@ -193,7 +195,7 @@ def keep(path, answer):
     try:
         os.makedirs(place, mode=0o700, exist_ok=True)
         # Under a name nobody can guess, and for the user's eyes only.
-        descriptor, draft = tempfile.mkstemp(dir=place)
+        descriptor, draft = tempfile.mkstemp(prefix=os.path.basename(path) + ".", dir=place)
         try:
             with open(descriptor, "w", encoding="utf-8") as handle:
                 json.dump(answer, handle, ensure_ascii=False)
@@ -201,7 +203,9 @@ def keep(path, answer):
         except BaseException:
             os.unlink(draft)
             raise
-        others = sorted(os.scandir(place), key=lambda entry: entry.stat(follow_symlinks=False).st_mtime)
+        # Nothing but its own, whatever else may be in there.
+        others = sorted((entry for entry in os.scandir(place) if OWN.match(entry.name)),
+                        key=lambda entry: entry.stat(follow_symlinks=False).st_mtime)
         for entry in others[:-MAX_KEPT]:
             os.unlink(entry.path)
     except OSError:

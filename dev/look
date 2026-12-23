@@ -249,7 +249,8 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_PLATFORMTHEME="" QT_S
   timeout "${LOOK_TIMEOUT:-60}" quickshell -p "$work/shell" --no-color >"$work/log" 2>&1
 grep -oE 'LOOK_(SAVED|RESULT).*' "$work/log"
 [[ ! -f $work/calls ]] || grep -v '^hyprctl -j' "$work/calls" | sed -E "s#$work/home#~#g; s#$here/##g; s/(\"owner\"\]=\"|clear\(\")[^\"]*/\\1/; s/^/LOOK_CALL /"
-[[ -n ${LOOK_KEEP:-} ]] && cp -r "$work/home" "$out/home"
+# What it set off at the end is still at work.
+[[ -n ${LOOK_KEEP:-} ]] && sleep 0.3 && cp -r "$work/home" "$out/home"
 if grep -E 'WARN|ERROR|LOOK_ERROR' "$work/log" | grep -vE 'WAYLAND_DISPLAY|QT_QPA_PLATFORM|--- WARNING|running wayland|unresolvable import|window masks|toplevel-mapping|HYPRLAND_INSTANCE_SIGNATURE|connect pipewire|not a QWaylandWindow|PanelWindow backend|OverlayWindow unavailable' | grep .; then
   exit 1
 fi

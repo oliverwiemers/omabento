@@ -61,8 +61,8 @@ class Cleanup(Home):
         elsewhere.chmod(0o750)
         inner = fill(self.home / ".cache/one/locked/deeper/file").parent
         (inner / "link").symlink_to(elsewhere)
-        for folder in (inner, inner.parent, inner.parent.parent):
-            folder.chmod(0o500)
+        for folder, mode in ((inner, 0o000), (inner.parent, 0o500), (inner.parent.parent, 0o500)):
+            folder.chmod(mode)
         self.assertEqual(system.clean("cache:one")["result"], "ok")
         self.assertEqual(elsewhere.stat().st_mode & 0o777, 0o750)
 
@@ -103,9 +103,119 @@ class Cleanup(Home):
         with mock.patch.object(system, "open", create=True, side_effect=lambda path, *rest, **more: (
                 io.StringIO(table) if path == "/proc/self/mountinfo" else read(path, *rest, **more))):
             self.assertEqual(system.clean("cache:one"), {"result": "busy", "by": "fuse.rclone"})
-            self.assertFalse(system.delete_tree(str(self.home / ".cache/one")))
+            with system.opened(str(self.home / ".cache")) as folder:
+                self.assertFalse(system.delete_tree("one", folder))
             self.assertEqual(system.clean("trash")["result"], "partly")
         self.assertTrue(file.exists() and trashed.exists())
+
+    def offered(self):
+        """What cleanup lists of the home folder."""
+        said = []
+        with mock.patch.object(system, "say", said.append), mock.patch.object(system, "WORTHWHILE", 1), \
+                mock.patch.object(system, "run", side_effect=self.only_du), mock.patch.object(system, "old_journals", return_value=0):
+            system.cleanup()
+        return sorted(row["id"] for row in said if "id" in row)
+
+    real_run = staticmethod(system.run)
+
+    def only_du(self, command, **more):
+        return self.real_run(command, **more) if command[0] == "du" else mock.Mock(stdout="", stderr="", returncode=1)
+
+    def assertRefused(self, *kept):
+        self.assertEqual(self.offered(), [])
+        self.assertEqual(system.clean("cache:one")["result"], "failed")
+        self.assertEqual(system.clean("trash")["result"], "failed")
+        for path in kept:
+            self.assertTrue(path.exists(), path)
+
+    def test_deletes_nothing_where_a_link_leads(self):
+        # The folders themselves, and one above them.
+        for links in ({".cache": "work", ".local/share/Trash": "work/Trash"}, {".cache": "work", ".local/share": "work"},
+                      {".cache": "work", ".local": "work/local"}):
+            with self.subTest(links=links), tempfile.TemporaryDirectory() as folder, mock.patch.object(system, "HOME", folder):
+                home = pathlib.Path(folder)
+                kept = [fill(home / "work" / name) for name in
+                        ("one/file", "Trash/files/two", "Trash/info/two.trashinfo", "local/share/Trash/files/three")]
+                for link, target in links.items():
+                    (home / link).parent.mkdir(parents=True, exist_ok=True)
+                    (home / link).symlink_to(home / target)
+                self.assertRefused(*kept)
+
+    def test_keeps_the_entries_of_a_redirected_trash(self):
+        trash = self.home / ".local/share/Trash"
+        kept = [fill(self.home / "work/file"), fill(trash / "info/file.trashinfo")]
+        (trash / "files").symlink_to(self.home / "work")
+        self.assertEqual(self.offered(), [])
+        self.assertEqual(system.clean("trash")["result"], "partly")
+        self.assertTrue(all(path.exists() for path in kept))
+
+    def test_deletes_nothing_without_the_list_of_mounts(self):
+        kept = [fill(self.home / ".cache/one/drive/file"), fill(self.home / ".local/share/Trash/files/two")]
+        read = open
+
+        def answer(table):
+            def fake(path, *rest, **more):
+                if path != "/proc/self/mountinfo":
+                    return read(path, *rest, **more)
+                if table is None:
+                    raise PermissionError(path)
+                return io.StringIO(table)
+            return fake
+
+        for table in (None, "", "not a mount\n"):
+            with self.subTest(table=table), mock.patch.object(system, "open", create=True, side_effect=answer(table)):
+                self.assertIsNone(system.mounts())
+                self.assertRefused(*kept)
+        # Nor when it is gone by the time it matters.
+        with system.opened(str(self.home / ".cache")) as folder, mock.patch.object(system, "mounts", return_value=None):
+            self.assertFalse(system.delete_tree("one", folder))
+        self.assertTrue(kept[0].exists())
+
+    def test_leaves_a_drive_in_place_of_the_trash(self):
+        files = fill(self.home / ".local/share/Trash/files/two").parent
+        with mock.patch.object(system, "mounts", return_value=[("ext4", os.path.realpath(files))]):
+            self.assertEqual(self.offered(), [])
+            self.assertEqual(system.clean("trash")["result"], "partly")
+        self.assertTrue((files / "two").exists())
+
+    def test_a_cache_folder_that_holds_more_than_caches(self):
+        kept = [fill(self.home / "one/file"), fill(self.home / ".local/one/file"), fill(self.home / ".config/one/file")]
+        for place in (self.home, self.home / ".local", self.home / ".config", self.home.parent, "/"):
+            os.environ["XDG_CACHE_HOME"] = str(place)
+            with self.subTest(place=place):
+                self.assertRefused(*kept)
+
+    def test_someone_elses_cache(self):
+        kept = fill(self.home / ".cache/one/file")
+        with mock.patch.object(system.os, "getuid", return_value=os.getuid() + 1):
+            self.assertRefused(kept)
+
+    def test_a_cache_on_another_drive_and_a_linked_home(self):
+        with tempfile.TemporaryDirectory() as elsewhere:
+            os.environ["XDG_CACHE_HOME"] = elsewhere + "/cache/"
+            fill(pathlib.Path(elsewhere) / "cache/one/file")
+            self.assertEqual(self.offered(), ["cache:one"])
+            self.assertEqual(system.clean("cache:one")["result"], "ok")
+            del os.environ["XDG_CACHE_HOME"]
+            link = pathlib.Path(elsewhere) / "home"
+            link.symlink_to(self.home)
+            fill(self.home / ".cache/one/file")
+            fill(self.home / ".local/share/Trash/files/two")
+            with mock.patch.object(system, "HOME", str(link)):
+                self.assertEqual(self.offered(), ["cache:one", "trash"])
+                self.assertEqual([system.clean(name)["result"] for name in ("cache:one", "trash")], ["ok", "ok"])
+        self.assertEqual(os.listdir(self.home / ".cache"), [])
+
+    def test_a_folder_swapped_for_a_link_meanwhile(self):
+        cache = self.home / ".cache"
+        kept = fill(self.home / "work/one/file")
+        fill(cache / "one/file")
+        with system.opened(str(cache)) as folder:
+            cache.rename(self.home / "moved")
+            cache.symlink_to(self.home / "work")
+            self.assertTrue(system.delete_tree("one", folder))
+        self.assertTrue(kept.exists())
+        self.assertFalse((self.home / "moved/one").exists())
 
     def test_empties_the_trash_and_nothing_else(self):
         trash = self.home / ".local/share/Trash"

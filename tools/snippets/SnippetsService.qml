@@ -111,18 +111,26 @@ Item {
   // The tool goes, or the switch: nothing is typed out any more.
   function retire() { if (written.text !== "" && !taken) service.run(["rm", "-f", "--", matches]) }
 
-  StoredFile { id: written; path: root.typing ? root.matches : "" }
+  StoredFile {
+    id: written
+    path: root.typing ? root.matches : ""
+    outside: true
+    // Switched off while it was being written.
+    onMade: if (!root.typing) root.service.run(["rm", "-f", "--", root.matches])
+  }
   readonly property string wanted: typing && !broken
     ? Model.espansoFile(list, formatOf, String(Commons.I18n.formatLocale).replace("_", "-")) : ""
   onWantedChanged: exporter.restart()
-  // Once the file there has been read, and the list has settled.
+  // Once the file there has been read, and the list has settled. The first time
+  // also when it is right, as it might be open to others.
+  property bool closed: false
   Timer {
     id: exporter
     interval: 200
     onTriggered: {
-      if (root.wanted === "" || root.taken || written.text === root.wanted) return
+      if (root.wanted === "" || root.taken || root.closed && written.text === root.wanted) return
+      root.closed = true
       written.write(root.wanted)
-      root.service.run(["chmod", "600", "--", root.matches])
     }
   }
 
