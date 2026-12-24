@@ -83,16 +83,27 @@ Item {
       unsaved = null
       current = ""
     }
-    trasher.command = ["gio", "trash", "--", folder + "/" + file]
-    trasher.running = true
+    // What is still being written would put it back.
+    whenSaved(function() {
+      document.drop(root.folder + "/" + file)
+      trasher.command = ["gio", "trash", "--", root.folder + "/" + file]
+      trasher.running = true
+    })
   }
+
+  // Once the note last written is in its file.
+  function whenSaved(action) { document.whenSaved(action) }
 
   StoredFile {
     id: document
+    service: root.service
+    folder: "data"
+    slot: "note"
     path: root.current !== "" ? root.folder + "/" + root.current : ""
-    onMade: root.refresh()
+    // Not each time a listed one is saved while it is being written.
+    onMade: if (root.current === "" || root.names().indexOf(root.current) === -1) root.refresh()
   }
-  StoredFile { id: single; onMade: root.refresh() }
+  StoredFile { id: single; service: root.service; folder: "data"; slot: "added"; onMade: root.refresh() }
 
   Timer { id: saveSoon; interval: 600; onTriggered: root.flush() }
 

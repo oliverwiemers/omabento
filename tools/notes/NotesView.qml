@@ -42,8 +42,9 @@ Column {
   }
 
   function openInEditor() {
+    var file = notes.current
     notes.flush()
-    edit(notes.current)
+    notes.whenSaved(function() { root.edit(file) })
   }
   function edit(file) {
     var path = notes.folder + "/" + file

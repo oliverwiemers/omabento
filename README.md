@@ -117,6 +117,7 @@ text in the list of processes. In the box, a note goes straight into its file.
 | `~/.local/share/omabento/notes/` | Notes |
 | `~/.local/state/omabento/timer.json` | The running clock |
 | `~/.local/state/omabento/shelf.json` | What is on the shelf: links, texts, and where files are, not the files |
+| `~/.local/state/omabento/unsaved/` | What was still being written when the shell ended, until it is in its file |
 | `~/.cache/omabento/lyrics/` | Lyrics fetched so far |
 | `~/.config/espanso/match/omabento.yml` | Snippets with an abbreviation, for espanso; only while that is on |
 | `/etc/keyd/omabento.conf` | The keys of Tap and hold; only once you applied some |
@@ -127,7 +128,9 @@ snippets with a mistake in them are reported and left alone, never overwritten.
 
 Settings, snippets, notes, the clock, the shelf, lyrics and the file for espanso can't be
 read by other users of the computer. If one of Omabento's folders is a link you made, who
-may look into the folder behind it is up to you; the files in it are closed all the same.
+may look into the folder behind it is up to you; the files in it are private all the same.
+In a folder that isn't yours, or that others can write to, nothing is saved, and the box
+says so.
 
 ## Privacy and safety
 

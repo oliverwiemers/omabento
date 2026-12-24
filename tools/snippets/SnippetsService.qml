@@ -60,7 +60,7 @@ Item {
     return "ok"
   }
 
-  StoredFile { id: store; path: root.service.configDir + "/snippets.json" }
+  StoredFile { id: store; service: root.service; folder: "config"; slot: "snippets"; path: root.service.configDir + "/snippets.json" }
 
   Process {
     id: reader
@@ -113,8 +113,8 @@ Item {
 
   StoredFile {
     id: written
+    service: root.service
     path: root.typing ? root.matches : ""
-    outside: true
     // Switched off while it was being written.
     onMade: if (!root.typing) root.service.run(["rm", "-f", "--", root.matches])
   }

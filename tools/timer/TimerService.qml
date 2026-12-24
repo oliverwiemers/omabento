@@ -87,7 +87,7 @@ Item {
     return active ? summary : "idle"
   }
 
-  StoredFile { id: store; path: root.service.stateDir + "/timer.json" }
+  StoredFile { id: store; service: root.service; folder: "state"; slot: "timer"; path: root.service.stateDir + "/timer.json" }
 
   Timer { id: tick; onTriggered: root.check() }
 

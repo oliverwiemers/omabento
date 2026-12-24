@@ -182,6 +182,16 @@ Look {
         text: root.service ? root.t("settings.broken").arg(root.service.shortPath(root.service.configPath)) : ""
       }
 
+      PlainLabel {
+        hub: root
+        visible: !!root.service && root.service.unsavable !== ""
+        width: parent.width
+        wrapMode: Text.WordWrap
+        color: root.urgent
+        font.pixelSize: Style.font.bodySmall
+        text: visible ? root.t("settings.unsavable").arg(root.service.shortPath(root.service.unsavable)) : ""
+      }
+
       Loader {
         id: pageLoader
         width: parent.width

@@ -67,14 +67,38 @@ Item {
   // folders come first, and reading and watching after them. What is in them is
   // nobody else's business, also when they were there before.
   property bool ready: false
+  // { config, data, state, unsaved }: which of them private.py found the user's
+  // alone. Nothing is saved in the others; see core/StoredFile.qml.
+  property var fit: ({})
+  function storage(verb) { return program("private.py", [verb, configDir, dataDir, stateDir]) }
+  function checkStorage() { if (!checker.running) checker.running = true }
   Process {
+    id: checker
     running: true
-    command: root.program("private.py", ["close", root.configDir, root.dataDir, root.stateDir])
+    command: root.storage("close")
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var found = null
+        try { found = JSON.parse(text) } catch (e) {}
+        root.fit = found || ({})
+      }
+    }
     onExited: root.ready = true
   }
 
+  // The files that couldn't be saved, for the box to say so.
+  property var unsaved: []
+  function saved(path, done) {
+    var others = unsaved.filter(function(other) { return other !== path })
+    if (!done) others.push(path)
+    if (others.join("\n") !== unsaved.join("\n")) unsaved = others
+  }
+  // A folder that can't be saved in, before anything is lost, or else a file.
+  readonly property string unsavable: !ready ? "" : fit.config !== true ? configDir : fit.data !== true ? dataDir
+    : fit.state !== true || fit.unsaved !== true ? stateDir : unsaved.length > 0 ? unsaved[0] : ""
+
   readonly property string configPath: configDir + "/config.json"
-  StoredFile { id: configFile; path: root.ready ? root.configPath : "" }
+  StoredFile { id: configFile; service: root; folder: "config"; slot: "config"; path: root.ready ? root.configPath : "" }
   readonly property var parsedConfig: Config.parse(configFile.text)
   readonly property var config: parsedConfig.config
   // A file with a typo in it is left alone until it reads again.

@@ -18,6 +18,15 @@ trap 'rm -rf "$work"; [[ -z ${probe:-} ]] || kill "$probe" 2>/dev/null' EXIT
 
 case $name in
 cleanup | uninstall) export OMABENTO_FIXTURES=dev/fixtures ;;
+# Folders kept elsewhere, as with dotfiles, that others may look into, or even
+# write to. Closing a file only after it was written does no good here.
+linked | unfit)
+  export OMABENTO_FIXTURES=$work/fixtures
+  mkdir -p "$work/fixtures/"{bin,config,data,state,behind/{config,data/notes,state}}
+  for folder in config data state; do ln -s "../behind/$folder" "$work/fixtures/$folder/omabento"; done
+  chmod -R 755 "$work/fixtures/behind"
+  if [[ $name == unfit ]]; then chmod 777 "$work/fixtures/behind/data"; else printf '#!/bin/bash\n' >"$work/fixtures/bin/chmod"; chmod +x "$work/fixtures/bin/chmod"; fi
+  ;;
 *) [[ ! -d tests/pages/$name ]] || export OMABENTO_FIXTURES=tests/pages/$name ;;
 esac
 LOOK_KEEP=1 dev/look --out "$work" --language en --script "tests/pages/$name.json" >"$work/log" 2>&1
@@ -29,19 +38,28 @@ cat "$work/log"
 # Everything it wrote, and what it still did while the shell went away.
 open=$(
   cd "$work/home" || exit
-  find {config,data,state}/omabento \( -type f -o -type d \) -perm /077 -printf '%m %p\n'
-  find config/espanso -type f -perm /077 -printf '%m %p\n' 2>/dev/null
+  find {config,data,state}/omabento -type d -perm /077 -printf '%m %p\n'
+  find -L {config,data,state}/omabento config/espanso -type f -perm /077 -printf '%m %p\n' 2>/dev/null
 )
 if [[ -n $open ]]; then
   echo "open to others:"
   echo "$open"
   exit 1
 fi
-# What was typed right before the shell went away.
-if [[ $name == notes ]] && ! grep -rqx 'Last words' "$work/home/data/omabento/notes"; then
-  echo "the last note is lost"
-  exit 1
-fi
+# What was typed right before the shell went away is in its file, and nothing
+# is left where it waited.
+case $name in
+notes | linked | unfit)
+  if [[ $(grep -Rlx 'Last words' "$work/home/data/omabento/notes" | wc -l) != 1 ]]; then
+    echo "the last note is lost"
+    exit 1
+  fi
+  if [[ -n $(find -L "$work/home/state/omabento/unsaved" -type f -size +0) ]]; then
+    echo "something is still waiting"
+    exit 1
+  fi
+  ;;
+esac
 [[ -f tests/pages/$name.calls ]] || exit 0
 # What sets out together at first may arrive in any order; the rest may not.
 case $name in

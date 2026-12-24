@@ -183,6 +183,7 @@
   "radial.remove": "Aus dem Ring nehmen",
   "radial.try": "Ausprobieren",
   "settings.broken": "%1 ist nicht lesbar, deshalb wird nichts darin gespeichert. Sobald die Datei stimmt, gilt sie wieder.",
+  "settings.unsavable": "In %1 lässt sich nichts speichern. Prüfe, ob es dir gehört, sonst niemand hineinschreiben darf und noch Platz ist. Bis dahin sind Änderungen nicht gesichert.",
   "settings.command": "Der Befehl omabento",
   "settings.commandAbout": "Für Terminal, Skripte und eigene Tasten",
   "settings.commandLost": "%1 liegt nicht im PATH",

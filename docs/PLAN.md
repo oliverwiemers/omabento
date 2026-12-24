@@ -337,6 +337,13 @@ Gelernt in Phase 1:
   neue Dateien für andere Benutzer lesbar. Quickshell kann keine Dateirechte setzen,
   behält aber die vorhandener Dateien; deshalb legt `libexec/private.py` neue an und
   schließt beim Start, was schon da ist. `tests/test_pages.sh` prüft das auf jeder Seite.
+- **Zweite Rückmeldung (0.5.3):** Beim Beenden schrieb noch Quickshell, und `chmod` kam
+  danach; geschrieben wurde auch, wenn die Prüfung der Ordner gescheitert war. Jetzt
+  schreibt nur noch `private.py`, und nur in Ordner, die dem Benutzer gehören und in die
+  sonst niemand schreiben darf. Ein eigener Prozess überlebt das Ende der Shell aber nicht
+  sicher. Deshalb legt Quickshell das Letzte in eine Datei in `unsaved/`, die beim Start
+  schon privat angelegt wurde; `private.py` bringt es von dort an seinen Platz, spätestens
+  beim nächsten Start.
 
 ## 8. Risiken
 

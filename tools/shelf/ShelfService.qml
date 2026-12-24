@@ -116,7 +116,13 @@ Item {
   }
   onItemsChanged: refresh()
 
-  StoredFile { id: stored; path: root.service.ready ? root.service.stateDir + "/shelf.json" : "" }
+  StoredFile {
+    id: stored
+    service: root.service
+    folder: "state"
+    slot: "shelf"
+    path: root.service.ready ? root.service.stateDir + "/shelf.json" : ""
+  }
 
   Timer { id: later; interval: 3000; onTriggered: root.refresh() }
 

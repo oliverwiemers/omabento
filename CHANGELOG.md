@@ -1,5 +1,14 @@
 # Changes
 
+## 0.5.3
+
+- What is still being typed when the shell ends is private from the moment it is written,
+  too, also where a link leads to a folder others can look into.
+- Nothing is saved in a folder that isn't yours or that others can write to. The box says
+  which one it is, and what you typed stays there until it can be saved.
+- A file is only replaced once all of it has arrived, and never by half of it.
+- A note opened in the editor or put in the trash right after typing is saved first.
+
 ## 0.5.2
 
 - Cleaning up deletes nothing from a cache or trash folder that a link leads to, that
