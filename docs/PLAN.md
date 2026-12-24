@@ -344,6 +344,13 @@ Gelernt in Phase 1:
   sicher. Deshalb legt Quickshell das Letzte in eine Datei in `unsaved/`, die beim Start
   schon privat angelegt wurde; `private.py` bringt es von dort an seinen Platz, spätestens
   beim nächsten Start.
+- **Dritte Rückmeldung (0.5.4):** Beim Nachtragen entschied die Uhrzeit, ob eine Datei
+  inzwischen anderswo geändert wurde, mit zwei Sekunden Spielraum. So konnte eine neuere
+  Fassung überschrieben werden, oder das Beiseitegelegte fiel weg. Jetzt geht mit jedem
+  Text mit, was in der Datei stand, als er begonnen wurde. `private.py` tauscht beide
+  Dateien in einem Schritt (`renameat2`) und sieht nach, was herauskam; war es etwas
+  anderes, tauscht es zurück und bewahrt beides auf. Das gilt für jedes Schreiben, nicht
+  nur beim Beenden.
 
 ## 8. Risiken
 

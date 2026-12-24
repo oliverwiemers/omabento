@@ -117,6 +117,7 @@ Item {
     path: root.typing ? root.matches : ""
     // Switched off while it was being written.
     onMade: if (!root.typing) root.service.run(["rm", "-f", "--", root.matches])
+    onMoved: exporter.restart()
   }
   readonly property string wanted: typing && !broken
     ? Model.espansoFile(list, formatOf, String(Commons.I18n.formatLocale).replace("_", "-")) : ""

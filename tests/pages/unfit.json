@@ -1,5 +1,5 @@
 [
-  {"page": "notes", "do": "return [service.fit, service.unsavable === service.dataDir]", "expect": [{"config": true, "data": false, "state": true, "unsaved": true}, true], "shoot": false},
+  {"page": "notes", "do": "return [service.fit, service.unsavable === service.dataDir]", "expect": [{"config": true, "data": false, "state": true, "unsaved": true, "kept": []}, true], "shoot": false},
   {"keys": "<Ctrl+n>Held back", "wait": 1000, "name": "unfit"},
   {"do": "return [view.editing, service.notes.text, service.notes.list.length]", "expect": [true, "Held back", 0], "shoot": false},
   {"do": "service.run(['chmod', '755', service.dataDir + '/'])", "wait": 200, "shoot": false},

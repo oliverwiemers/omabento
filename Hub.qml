@@ -192,6 +192,44 @@ Look {
         text: visible ? root.t("settings.unsavable").arg(root.service.shortPath(root.service.unsavable)) : ""
       }
 
+      Column {
+        readonly property string copy: root.service && root.service.kept.length > 0 ? root.service.kept[0] : ""
+        visible: copy !== ""
+        width: parent.width
+        spacing: Style.space(6)
+
+        PlainLabel {
+          hub: root
+          width: parent.width
+          wrapMode: Text.WordWrap
+          font.pixelSize: Style.font.bodySmall
+          text: parent.visible ? root.t("settings.kept").arg(root.service.shortPath(parent.copy)) : ""
+        }
+        Row {
+          id: choices
+          readonly property string copy: parent.copy
+          spacing: Style.space(6)
+
+          Button {
+            text: root.t("files.reveal")
+            bordered: true
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            onClicked: {
+              var copy = choices.copy
+              root.service.closeThen(function() { root.service.reveal(copy) })
+            }
+          }
+          Button {
+            text: root.t("files.trash")
+            bordered: true
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            onClicked: root.service.discard(choices.copy)
+          }
+        }
+      }
+
       Loader {
         id: pageLoader
         width: parent.width

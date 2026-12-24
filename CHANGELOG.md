@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.4
+
+- What was still being typed when the shell ended no longer replaces what an editor or
+  another program has written to the same file since, however close together. Both are
+  kept: a note a second time, anything else as a copy the box points to.
+- The same goes while the shell is running.
+- What can't be saved at one start waits for the next, also when more comes after it.
+
 ## 0.5.3
 
 - What is still being typed when the shell ends is private from the moment it is written,

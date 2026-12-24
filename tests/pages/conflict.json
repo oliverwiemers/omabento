@@ -1,0 +1,16 @@
+[
+  {"page": "notes", "do": "service.notes.openNote('a.md'); view.show(); return service.notes.text", "expect": "begun", "wait": 200, "shoot": false},
+  {"keys": "<Ctrl+End> here", "do": "service.run(['sh', '-c', 'printf theirs >\"$1/a.md\"', 'sh', service.notes.folder])", "wait": 1200, "shoot": false},
+  {"do": "return [service.notes.current, service.notes.text, view.focusItem.text, service.notes.list.map(n=>[n.file, n.title]).sort()]", "expect": ["a (2).md", "begun here", "begun here", [["a (2).md", "begun here"], ["a.md", "theirs"]]], "shoot": false},
+  {"keys": " and on", "wait": 1200, "shoot": false},
+  {"do": "return [service.notes.current, service.notes.text, service.notes.list.length, service.kept]", "expect": ["a (2).md", "begun here and on", 2, []], "shoot": false},
+
+  {"page": "home", "do": "service.run(['sh', '-c', 'printf %s \"$2\" >\"$1/config.json\"', 'sh', service.configDir, '{\"tools\":{\"ports\":false}}']); var end = Date.now() + 200; while (Date.now() < end); service.setValue('timer', 'sound', false); return [service.timer.settings.sound, service.toolEnabled('ports')]", "expect": [false, true], "wait": 600, "name": "kept"},
+  {"do": "return [service.timer.settings.sound, service.toolEnabled('ports'), service.kept.map(service.shortPath).map(p=>p.replace(/.*omabento/, '')), service.unsavable]", "expect": [true, false, ["/unsaved/config.json"], ""], "shoot": false},
+  {"do": "return service.setValue('timer', 'sound', false)", "expect": true, "wait": 400, "shoot": false},
+  {"do": "var both = [service.timer.settings.sound, service.toolEnabled('ports'), service.kept.length]; service.discard(service.kept[0]); return both", "expect": [false, false, 1], "wait": 500, "shoot": false},
+  {"do": "return service.kept", "expect": [], "shoot": false},
+
+  {"page": "notes", "do": "service.notes.openNote('a.md'); view.show(); return service.notes.text", "expect": "theirs", "wait": 200, "shoot": false},
+  {"keys": "<Ctrl+End><Return>Last words", "do": "service.run(['sh', '-c', 'printf \"theirs again\" >\"$1/a.md\"', 'sh', service.notes.folder])", "wait": 100, "shoot": false}
+]

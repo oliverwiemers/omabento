@@ -47,19 +47,29 @@ if [[ -n $open ]]; then
   exit 1
 fi
 # What was typed right before the shell went away is in its file, and nothing
-# is left where it waited.
+# is left where it waited, nor a copy where nobody else had written.
 case $name in
-notes | linked | unfit)
+notes | linked | unfit | conflict)
   if [[ $(grep -Rlx 'Last words' "$work/home/data/omabento/notes" | wc -l) != 1 ]]; then
     echo "the last note is lost"
     exit 1
   fi
-  if [[ -n $(find -L "$work/home/state/omabento/unsaved" -type f -size +0) ]]; then
-    echo "something is still waiting"
-    exit 1
-  fi
   ;;
 esac
+waiting=$(find -L "$work/home/state/omabento/unsaved" -type f -size +0)
+if [[ -n $waiting ]]; then
+  echo "something is still waiting: $waiting"
+  exit 1
+fi
+# Neither side has lost a word, whether the shell was there to stay or not.
+if [[ $name == conflict ]] && ! diff <(cd "$work/home/data/omabento/notes" && grep -r '' | LC_ALL=C sort) - <<'END'; then
+a (2).md:begun here and on
+a (3).md:Last words
+a (3).md:theirs
+a.md:theirs again
+END
+  exit 1
+fi
 [[ -f tests/pages/$name.calls ]] || exit 0
 # What sets out together at first may arrive in any order; the rest may not.
 case $name in

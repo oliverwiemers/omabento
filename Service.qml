@@ -71,9 +71,13 @@ Item {
   // alone. Nothing is saved in the others; see core/StoredFile.qml.
   property var fit: ({})
   function storage(verb) { return program("private.py", [verb, configDir, dataDir, stateDir]) }
-  function checkStorage() { if (!checker.running) checker.running = true }
+  function checkStorage() {
+    if (checker.running) checker.again = true
+    else checker.running = true
+  }
   Process {
     id: checker
+    property bool again: false
     running: true
     command: root.storage("close")
     stdout: StdioCollector {
@@ -83,8 +87,19 @@ Item {
         root.fit = found || ({})
       }
     }
-    onExited: root.ready = true
+    onExited: {
+      root.ready = true
+      if (!again) return
+      again = false
+      Qt.callLater(root.checkStorage)
+    }
   }
+
+  // Copies of what someone else had changed at the same time, for the box to
+  // say so until they are gone.
+  readonly property var kept: Array.isArray(fit.kept) ? fit.kept : []
+  function discard(path) { discarder.command = ["gio", "trash", "--", path]; discarder.running = true }
+  Process { id: discarder; onExited: root.checkStorage() }
 
   // The files that couldn't be saved, for the box to say so.
   property var unsaved: []

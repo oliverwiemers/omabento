@@ -1,5 +1,5 @@
 [
-  {"do": "return service.fit", "expect": {"config": true, "data": true, "state": true, "unsaved": true}, "shoot": false},
+  {"do": "return service.fit", "expect": {"config": true, "data": true, "state": true, "unsaved": true, "kept": []}, "shoot": false},
   {"page": "snippets", "do": "service.snippets.save('', 'Gruß', 'Viele Grüße', ''); return service.snippets.list.length", "expect": 1, "shoot": false},
   {"do": "service.timer.startTimer(60000, 'Tee'); service.shelf.command('add', JSON.stringify(['ein Wort'])); return service.unsavable", "expect": "", "shoot": false},
   {"page": "notes", "keys": "<Ctrl+n>Last words", "wait": 50, "shoot": false}

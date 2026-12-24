@@ -18,6 +18,8 @@ Item {
   readonly property string text: current !== "" ? document.text : ""
   property var unsaved: null
   readonly property bool dirty: unsaved !== null
+  // What the note was when that was begun.
+  property string begun: ""
 
   function refresh() {
     if (lister.running) again = true
@@ -52,6 +54,7 @@ Item {
   }
 
   function edit(content) {
+    if (!dirty) begun = document.text
     unsaved = content
     saveSoon.restart()
   }
@@ -63,7 +66,7 @@ Item {
     unsaved = null
     // No file for a note nothing was ever written in.
     if (content === "" && document.text === "") return
-    document.write(content)
+    document.write(content, begun)
   }
 
   // A whole note at once, for `omabento note`.
@@ -71,7 +74,7 @@ Item {
     var words = String(content).trim()
     if (words === "") return false
     single.path = folder + "/" + unusedName()
-    single.write(words + "\n")
+    single.write(words + "\n", "")
     return true
   }
 
@@ -102,6 +105,12 @@ Item {
     path: root.current !== "" ? root.folder + "/" + root.current : ""
     // Not each time a listed one is saved while it is being written.
     onMade: if (root.current === "" || root.names().indexOf(root.current) === -1) root.refresh()
+    // Someone else is at work on it too. What is being written here goes on in
+    // a note of its own, and theirs stays as it is.
+    onMoved: function(path, where) {
+      if (path === root.folder + "/" + root.current) root.current = where.slice(root.folder.length + 1)
+      root.refresh()
+    }
   }
   StoredFile { id: single; service: root.service; folder: "data"; slot: "added"; onMade: root.refresh() }
 

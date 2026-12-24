@@ -117,7 +117,7 @@ text in the list of processes. In the box, a note goes straight into its file.
 | `~/.local/share/omabento/notes/` | Notes |
 | `~/.local/state/omabento/timer.json` | The running clock |
 | `~/.local/state/omabento/shelf.json` | What is on the shelf: links, texts, and where files are, not the files |
-| `~/.local/state/omabento/unsaved/` | What was still being written when the shell ended, until it is in its file |
+| `~/.local/state/omabento/unsaved/` | What was still being written when the shell ended, until it is in its file, and copies as below |
 | `~/.cache/omabento/lyrics/` | Lyrics fetched so far |
 | `~/.config/espanso/match/omabento.yml` | Snippets with an abbreviation, for espanso; only while that is on |
 | `/etc/keyd/omabento.conf` | The keys of Tap and hold; only once you applied some |
@@ -131,6 +131,10 @@ read by other users of the computer. If one of Omabento's folders is a link you 
 may look into the folder behind it is up to you; the files in it are private all the same.
 In a folder that isn't yours, or that others can write to, nothing is saved, and the box
 says so.
+
+If something else changes a file while you are changing it in the box, neither gets lost.
+A note is kept a second time, with a number behind its name. Of the other files, the one
+that is there counts; yours goes to `unsaved/`, and the box says so until it is gone.
 
 ## Privacy and safety
 

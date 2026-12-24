@@ -9,7 +9,8 @@ import qs.Commons
 //
 // Nobody else can read it. Quickshell can't choose a file's permissions, so
 // libexec/private.py does all the writing: into a folder only the user can
-// write to, and private from the first byte on.
+// write to, and private from the first byte on. It also looks whether the file
+// still holds what the new text was made from. If not, both are kept.
 QtObject {
   id: root
 
@@ -27,6 +28,9 @@ QtObject {
   // couldn't be written. It is tried again with the next change.
   property var coming: ({})
   property var refused: ({})
+  // { path: [text, ...] }: what the file may hold when that gets there. It is
+  // what it held when the text was begun, and what was sent on its way since.
+  property var over: ({})
   readonly property string text: coming[path] !== undefined ? coming[path] : reader.text
 
   readonly property bool allowed: folder === "" || service.fit[folder] === true
@@ -34,9 +38,14 @@ QtObject {
 
   // private.py has written a file.
   signal made(string path)
+  // Someone else had, so what was to be in it is in another, or nowhere if it
+  // can be made again.
+  signal moved(string path, string where)
 
-  function write(content) {
+  // `begun` is what the file held when the text was begun, if that was not now.
+  function write(content, begun) {
     if (path === "") return
+    if (coming[path] === undefined) over = changed(over, path, [begun === undefined ? reader.text : begun])
     expect(path, content)
     refused = ({})
     if (allowed) make()
@@ -64,7 +73,10 @@ QtObject {
     return ""
   }
 
-  function expect(place, content) { coming = changed(coming, place, content) }
+  function expect(place, content) {
+    coming = changed(coming, place, content)
+    if (content === undefined) over = changed(over, place)
+  }
   function changed(all, place, content) {
     var next = ({})
     for (var other in all) next[other] = all[other]
@@ -84,29 +96,55 @@ QtObject {
     }
     maker.content = coming[place]
     maker.place = place
+    maker.message = message([place])
+    // From now on, this may be in the file as well.
+    over = changed(over, place, [over[place][0], maker.content])
     maker.running = true
+  }
+
+  // For private.py, see there.
+  function message(places) {
+    var files = ({})
+    places.forEach(function(place) { files[place] = { text: root.coming[place], over: root.over[place] } })
+    return JSON.stringify(files)
+  }
+
+  // It is in a file of its own now, and so is what comes after it.
+  function follow(place, content, where) {
+    if (where !== "") {
+      over = changed(over, where, [content])
+      expect(where, coming[place])
+    }
+    moved(place, where)
+    if (place === path) reader.reread()
+    expect(place)
+    service.checkStorage()
   }
 
   readonly property Process maker: Process {
     property string place: ""
     property string content: ""
-    command: root.service.program("private.py", ["write", place])
+    property string message: ""
+    command: root.service.storage("write")
     stdinEnabled: true
+    stdout: StdioCollector { id: answer }
     onStarted: {
       // The zero byte says that this was all of it.
-      write(content + "\u0000")
+      write(message + "\u0000")
       stdinEnabled = false
     }
     onExited: function(code) {
       stdinEnabled = true
-      if (code !== 0) root.refused = root.changed(root.refused, place, content)
+      if (code === 3) root.follow(place, content, JSON.parse(answer.text))
+      else if (code !== 0) root.refused = root.changed(root.refused, place, content)
       else {
         if (place === root.path) root.reader.reread()
         // Unless there is something newer to write by now.
         if (root.coming[place] === content) root.expect(place)
+        else root.over = root.changed(root.over, place, [content])
         root.made(place)
       }
-      root.service.saved(place, code === 0)
+      root.service.saved(place, code === 0 || code === 3)
       Qt.callLater(root.make)
     }
   }
@@ -118,12 +156,13 @@ QtObject {
   readonly property string leftover: slot !== "" && service.fit.unsaved === true ? service.stateDir + "/unsaved/" + slot : ""
   readonly property var delivery: service.storage("deliver")
   function settle() {
-    var left = coming
+    var places = Object.keys(coming)
+    var left = message(places)
     coming = ({})
-    if (leftover === "" || Object.keys(left).length === 0) return
+    if (leftover === "" || places.length === 0) return
     maker.running = false
     writer.path = leftover
-    writer.setText(JSON.stringify(left))
+    writer.setText(left)
     Quickshell.execDetached(delivery)
   }
   Component.onDestruction: settle()

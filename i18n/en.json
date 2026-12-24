@@ -183,6 +183,7 @@
   "radial.remove": "Take out of the ring",
   "radial.try": "Try it",
   "settings.broken": "%1 can't be read, so nothing is saved to it. Fix the file, and it is used again right away.",
+  "settings.kept": "A file was changed elsewhere while Omabento was about to save it. That version counts; yours is kept in %1",
   "settings.unsavable": "Nothing can be saved in %1. Check that it is yours, that nobody else can write to it, and that there is room. Until then, what you change isn't saved.",
   "settings.command": "The omabento command",
   "settings.commandAbout": "For the terminal, scripts and keys of your own",
